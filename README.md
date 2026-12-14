@@ -1,3 +1,5 @@
 # Melhor de Si
 
-Baixe o app para Android: [MelhorDeSi.apk](MelhorDeSi.apk)
+Use pelo site: [abrir](app/)
+
+Baixe o app para Android: [como instalar](baixar.html)
