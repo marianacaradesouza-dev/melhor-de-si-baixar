@@ -1485,11 +1485,12 @@ function abrirMenu() {
   const categorias = [['inicio', 'O seu dia'], ['saude', 'Treinos, alimentação, água e rotina'], ['evolucao', 'Projetos, metas e hábitos'], ['estudos', 'Trilha, revisão e anotações'], ['financas', 'Gastos, cartões e caixinhas'], ['analises', 'Hábitos, saúde, evolução e finanças']]
     .map(([k, s]) => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0], s)).join('');
   const nPed = pedidos().filter(p => !p.ok).length;
-  const usuarios = CONTAS.ehDev() ? it('pedidos', svgLamparina, 'Pedidos', nPed ? plural(nPed, 'curso pendente', 'cursos pendentes') : 'Cursos pedidos pelos usuários') + (CONTAS.ativo() ? it('usuarios', ATALHOS.perfil[1], 'Contas e pagamentos', 'Quem pagou e quem está bloqueada') : '') : '';
+  const usuarios = CONTAS.ehDev() ? it('pedidos', svgLamparina, 'Pedidos', nPed ? plural(nPed, 'curso pendente', 'cursos pendentes') : 'Cursos pedidos pelos usuários') + (CONTAS.ativo() ? it('usuarios', ATALHOS.perfil[1], 'Contas e pagamentos', CONTAS.conferir() ? plural(CONTAS.conferir(), 'pagamento pra conferir', 'pagamentos pra conferir') : 'Quem pagou e quem está bloqueada') : '') : '';
   camada(`<div class="drawer"><div class="me"><div class="avatar">${foto ? `<img data-img="${e(foto)}" alt="">` : e(nome[0])}</div><div><b>${e(nome)}</b><div class="xs mut">${e(pf('missao') || 'Sua frase ou missão')}</div></div></div>
   ${grupo('cat', IC.proj, 'Categorias', 'Todas as áreas do app', categorias)}
-  ${it('perfil', ATALHOS.perfil[1], 'Perfil', 'Nome, foto, missão e dados da dieta')}${it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações', 'Fundo, cores, frases, avisos')}
+  ${CONTAS.ativo() && CONTAS.resumoPagamento() ? it('pagamento', IC.cart, 'Pagamento', CONTAS.resumoPagamento()) : ''}${it('perfil', ATALHOS.perfil[1], 'Perfil', 'Nome, foto, missão e dados da dieta')}${it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações', 'Fundo, cores, frases, avisos')}
   ${it('widgets', ATALHOS.widgets[1], 'Widgets', 'Frase, gastos e sonho na tela inicial')}${it('backup', svgP('M12 4v11M7 10l5 5 5-5M5 20h14'), 'Backup', 'Baixar meus dados (pendrive)')}${it('ajuda', svgP('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17.5v.01M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0'), 'Ajuda', 'Como usar cada coisa')}
+  ${CONTAS.ativo() && !CONTAS.ehDev() ? `<a class="it" href="${e(CONTAS.linkSuporte())}"><span>${svgP('M3 6h18v12H3zM3 7l9 6 9-6')}</span><div>Falar com o suporte<small>Dúvidas e problemas, por e-mail</small></div></a>` : ''}
   ${window.MSApp && MSApp.atualizar ? `<a class="it" href="#" data-act="atualizarApp"><span>${svgP('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7')}</span><div>Atualizar app<small>Versão instalada: ${e(MSApp.versao())}</small></div></a>` : ''}
   ${usuarios ? grupo('usu', svgP('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M16 3.500a4 4 0 0 1 0 7.500M18 15.500c2.500.5 4 2.500 4 5.500'), 'Usuários', 'O que vem de quem usa o app', usuarios) : ''}
   <div class="xs mut" style="margin-top:20px;padding:0 6px">Melhor de Si${CONTAS.ativo() ? '' : ' · seus dados ficam no seu Drive'}</div></div>`, '.drawer');
@@ -2031,7 +2032,7 @@ const ACT = {
     salvarContagens(l); setCfg('w_contagem', id); ST.ctSel = null; toast('Contagem criada ⏳'); location.hash = '#/widgets';
   },
   ctTirar: d => { const l = contagens().filter(x => x.id !== d.id); salvarContagens(l); if (cfg('w_contagem') === d.id) setCfg('w_contagem', l[0] ? l[0].id : ''); render(); },
-  copiar: d => { navigator.clipboard.writeText(d.v).then(() => toast('Copiado'), () => folha(`<h2>Copie o link</h2><textarea readonly>${e(d.v)}</textarea>`)); },
+  copiar: d => { navigator.clipboard.writeText(d.v).then(() => toast('Copiado'), () => folha(`<h2>Copie e cole</h2><textarea readonly>${e(d.v)}</textarea>`)); },
   baixarBackup: () => {
     const blob = new Blob([JSON.stringify({ app: 'M.S', versao: 1, gerado: new Date().toISOString(), dados: DB.t }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `MS-backup-${today()}.json`; a.click();
@@ -2079,7 +2080,7 @@ const ON = {
   }
 };
 
-Object.assign(ACT, EST_ACT, LEMBRETE_ACT, PROJETO_ACT, PILAR_ACT);
+Object.assign(ACT, EST_ACT, LEMBRETE_ACT, PROJETO_ACT, PILAR_ACT, AGENDA_ACT);
 Object.assign(ON, LEMBRETE_ON, PROJETO_ON);
 
 // toque no aviso de erro: mostra o motivo e tenta de novo
@@ -2279,7 +2280,7 @@ function vAnalises(aba) {
 }
 
 /* ---------- roteador ---------- */
-const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), pedidos: vPedidos, aula: vAula, nota: vNota };
+const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
 const MODO = new URLSearchParams(location.search).get('w'), WID = new URLSearchParams(location.search).get('id') || '';
 function render() {
   const app = $('#app');
@@ -2300,7 +2301,7 @@ function render() {
   if (MODO) document.body.classList.add('widget');
   manutencao();
   render();
-  window.addEventListener('hashchange', () => { fecharTudo(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { fecharTudo(); if (location.hash === '#/usuarios') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', statusSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); redesenhar(); } });

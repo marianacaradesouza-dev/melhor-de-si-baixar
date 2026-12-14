@@ -2,7 +2,7 @@
    Só liga quando existe o endereço do servidor; sem isso o app funciona como sempre. */
 const CONTAS_PADRAO = 'https://script.google.com/macros/s/AKfycbxzPmCrNHpul9G9HFi3NdxwKFEhO2dwwZLg2anIStQwmnezCW49TCysDCIcAcVvaoAmmA/exec';
 const CONTAS_URL = localStorage.getItem('msw_contas_url') || CONTAS_PADRAO;
-const CONTA_LS = 'msw_conta', CONTRATO_V = '3';
+const CONTA_LS = 'msw_conta', CONTRATO_V = '4';
 const DONA = 'dona@melhordesi.local'; // conta da desenvolvedora: sem plano e fora da lista de usuários
 const CHAVE_DEV = /^[0-9a-f]{32}$/i;
 const CONTRATO_TITULO = 'Termo de Responsabilidade';
@@ -16,8 +16,11 @@ const CONTRATO = [
       'as fotos que você enviar'],
     'A chave é a **senha de proteção**, que você cria. A desenvolvedora não tem essa senha.'],
   ['Informações a que a desenvolvedora tem acesso',
-    ['seu e-mail',
+    ['seu e-mail, que também pode ser usado pra falar com você sobre a conta e o pagamento',
       'as datas da conta e do pagamento',
+      'o seu número de entrada (#1, #2, #3…)',
+      'o valor da sua mensalidade e o registro dos pagamentos (esse registro fica guardado mesmo se a conta for apagada)',
+      'o nome de quem pagou, quando você informa um pagamento',
       'as tentativas de senha errada',
       'este termo, com o seu aceite',
       'o nome e o nível dos cursos que você pedir']],
@@ -40,10 +43,35 @@ const contratoTexto = () => [CONTRATO_TITULO.toUpperCase() + ' · Melhor de Si',
   .concat(CONTRATO.map(([t, ...bl], i) => `${i + 1}. ${t}\n` + bl.map(b => Array.isArray(b) ? b.map(x => '• ' + x).join('\n') : b).join('\n')))
   .join('\n\n').replace(/\*\*/g, '');
 
+// Pix copia e cola (padrão BR Code do Banco Central): chave, valor e nome de quem recebe.
+// O número de entrada vai junto (identificador e recado): se o banco dela mostrar, aparece no extrato.
+function pixCodigo(p) {
+  const limpa = (t, n) => String(t || '').normalize('NFD').replace(/[^\x20-\x7E]/g, '').trim().slice(0, n);
+  const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const conta = campo('00', 'br.gov.bcb.pix') + campo('01', p.pix), recado = p.num ? campo('02', 'Usuario ' + p.num) : '';
+  const t = campo('00', '01') + campo('26', conta.length + recado.length <= 99 ? conta + recado : conta) + campo('52', '0000') + campo('53', '986')
+    + campo('54', (p.valor / 100).toFixed(2)) + campo('58', 'BR') + campo('59', limpa(p.nome, 25)) + campo('60', limpa(p.cidade, 15))
+    + campo('62', campo('05', p.num ? 'USUARIO' + p.num : '***')) + '6304';
+  return t + pixCrc(t);
+}
+function pixCrc(t) {
+  let c = 0xFFFF;
+  for (let i = 0; i < t.length; i++) { c ^= t.charCodeAt(i) << 8; for (let b = 0; b < 8; b++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4, '0');
+}
+// contato por e-mail: abre o app de e-mail do celular, sem pedir telefone de ninguém
+const SUPORTE = 'Add.Suporte.Melhor.de.si@gmail.com';
+const carta = (para, assunto, corpo) => `mailto:${encodeURIComponent(para).replace(/%40/g, '@')}?subject=${encodeURIComponent(assunto)}${corpo ? '&body=' + encodeURIComponent(corpo) : ''}`;
+const reaisDe = centavos => 'R$ ' + (centavos / 100).toFixed(2).replace('.', ',');
+const diaBr = d => d ? d.split('-').reverse().join('/') : 'nunca';
+const tabelaPag = linhas => `<table class="hist"><tr><th>Mês/Ano</th><th>Valor</th></tr>${linhas.map(l => `<tr><td>${diaBr(l.mes)}</td><td>${reaisDe(l.valor)}</td></tr>`).join('')}</table>`;
+
 const CONTAS = (() => {
   const ler = () => { try { return JSON.parse(localStorage.getItem(CONTA_LS)) || null; } catch (err) { return null; } };
   const guardar = c => localStorage.setItem(CONTA_LS, JSON.stringify(c));
-  let tela = 'oi', erro = '', ocupada = false, admin = null, ultimoEmail = '', chaveDev = '';
+  let tela = 'oi', erro = '', ocupada = false, admin = null, ultimoEmail = '', chaveDev = '', pixAdmin = null, recebido = [], abaUsu = 'contas';
+  // o que o servidor diz sobre o plano (servidor antigo não manda acessoAte nem plano)
+  const doPlano = j => ({ pagoAte: j.pagoAte, acessoAte: j.acessoAte || j.pagoAte, plano: j.plano || null, conferir: j.conferir || 0 });
 
   /* ---------- embaralhar ---------- */
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -73,7 +101,7 @@ const CONTAS = (() => {
     return j;
   }
   const eu = () => { const c = ler(); return { email: c.email, ficha: c.ficha }; };
-  const MSG = { rede: 'Sem internet agora. Tenta de novo.', senha: 'E-mail ou senha não batem.', existe: 'Esse e-mail já tem conta. Toque em "Já tenho conta".', email: 'Confere o e-mail.', espere: 'Muitas tentativas. Espera 15 minutos.', chave: 'Chave errada.', antigo: 'O app antigo não respondeu. Confira a chave.', dona: 'Senha não bate.', acao: 'Falta atualizar o servidor.', grande: 'Seus dados ficaram grandes demais (muitas fotos).', versao: 'Os dados mudaram no servidor enquanto salvava.', interno: 'O servidor deu um erro.', formato: 'O servidor não aceitou o arquivo.', pagamento: 'A conta está sem plano ativo.' };
+  const MSG = { pagador: 'Escreve o nome de quem pagou.', pix: 'Confira a chave, o nome, a cidade e o valor.', rede: 'Sem internet agora. Tenta de novo.', senha: 'E-mail ou senha não batem.', existe: 'Esse e-mail já tem conta. Toque em "Já tenho conta".', email: 'Confere o e-mail.', espere: 'Muitas tentativas. Espera 15 minutos.', chave: 'Chave errada.', antigo: 'O app antigo não respondeu. Confira a chave.', dona: 'Senha não bate.', acao: 'Falta atualizar o servidor.', grande: 'Seus dados ficaram grandes demais (muitas fotos).', versao: 'Os dados mudaram no servidor enquanto salvava.', interno: 'O servidor deu um erro.', formato: 'O servidor não aceitou o arquivo.', pagamento: 'A conta está sem plano ativo.' };
 
   /* ---------- pedidos de curso e o Modo caveira publicado ---------- */
   const FILA_CURSOS = 'msw_cursos_fila';
@@ -150,7 +178,7 @@ const CONTAS = (() => {
       const d = await abrir(j.blob, c.chave);
       DB.t = d.t || {}; DB.outbox.forEach(aplicaLocal); await porFotos(d.fotos); salvar();
     }
-    guardar({ ...ler(), versao: j.versao, pagoAte: j.pagoAte });
+    guardar({ ...ler(), versao: j.versao, ...doPlano(j) });
   }
   async function empurrar() {
     const enviados = DB.outbox.slice(), c = ler();
@@ -158,15 +186,17 @@ const CONTAS = (() => {
     const j = await api('salvar', { ...eu(), versao: c.versao, blob });
     const set = new Set(enviados); DB.outbox = DB.outbox.filter(o => !set.has(o));
     DB.meta.ultima = Date.now(); DB.meta.erro = ''; salvar();
-    guardar({ ...ler(), versao: j.versao, pagoAte: j.pagoAte });
+    guardar({ ...ler(), versao: j.versao, ...doPlano(j) });
   }
   let rodando = false;
   async function sync() {
     if (!ler() || rodando || !navigator.onLine) return statusSync();
     rodando = true;
     try {
-      const s = await api('estado', eu());
-      guardar({ ...ler(), pagoAte: s.pagoAte });
+      const s = await api('estado', eu()), antes = JSON.stringify([ler().pagoAte, ler().plano]);
+      guardar({ ...ler(), ...doPlano(s) });
+      // na aba Pagamento: se a confirmação chegou, a tela acompanha (sem apagar o que está sendo digitado)
+      if (location.hash === '#/pagamento' && JSON.stringify([ler().pagoAte, ler().plano]) !== antes && !($('#pagador') && $('#pagador').value)) render();
       if (s.ativa) {
         if (s.versao !== ler().versao) { await puxar(); manutencao(); if (!DB.outbox.length) redesenhar(); }
         if (DB.outbox.length) await empurrar();
@@ -182,7 +212,7 @@ const CONTAS = (() => {
       else { DB.meta.erro = String(err); salvar(); }
     } finally { rodando = false; statusSync(); }
   }
-  const bloqueada = () => { const c = ler(); return !!c && !(c.pagoAte && c.pagoAte >= today()); };
+  const bloqueada = () => { const c = ler(); if (!c) return false; const ate = c.acessoAte || c.pagoAte; return !(ate && ate >= today()); };
   function sairDaqui() { localStorage.removeItem(CONTA_LS); localStorage.removeItem(LS); DB = carregar(); tela = 'oi'; erro = ''; }
 
   /* ---------- telas de entrada ---------- */
@@ -213,10 +243,44 @@ const CONTAS = (() => {
     const c = ler();
     return cabeca + `<div class="card empty trancada"><h2 class="disp">${c.pagoAte ? 'Seu plano venceu' : 'Falta um plano ativo'}</h2>
       <p>${c.pagoAte ? 'Venceu em ' + c.pagoAte.split('-').reverse().join('/') + '.' : 'Sua conta foi criada.'} Assim que o pagamento for confirmado, o app abre.</p>
-      <p class="sm mut">${e(c.email)}</p></div>
-      <button class="btn full" data-act="ctAtualizar">Já paguei, atualizar</button><button class="btn ghost full" data-act="ctSair">Sair desta conta</button><button class="btn ghost full" data-act="ctApagar">Apagar minha conta</button>`
+      <p class="sm mut">${e(c.email)}</p>${c.plano && c.plano.num ? `<p class="numero">🎉 Parabéns, você é o usuário <b>#${e(c.plano.num)}</b>!</p>` : ''}</div>
+      ${blocoPagar()}${cartaoContato()}
+      <button class="btn full${c.plano && c.plano.pix ? ' ghost' : ''}" data-act="ctAtualizar">${c.plano && c.plano.pix ? 'Já confirmaram? Atualizar' : 'Já paguei, atualizar'}</button><button class="btn ghost full" data-act="ctSair">Sair desta conta</button><button class="btn ghost full" data-act="ctApagar">Apagar minha conta</button>`
       + (chaveAdmin() ? '<a class="btn ghost full" href="#/usuarios">Usuários</a>' : '');
   }
+
+  /* ---------- falar com o suporte ---------- */
+  const linkSuporte = () => { const c = ler(), n = c && c.plano && c.plano.num; return carta(SUPORTE, 'Melhor de Si' + (n ? ' · usuário #' + n : '')); };
+  const cartaoContato = () => `<div class="card contato"><p class="sm" style="margin-top:0">Dúvida ou problema? Fale com a gente.</p>
+    <a class="btn full ghost" href="${e(linkSuporte())}">✉ Falar com o suporte</a>
+    <div class="row" style="margin-top:8px"><span class="xs mut sp usu-email">${SUPORTE}</span><button type="button" class="btn sm ghost" data-act="copiar" data-v="${SUPORTE}">Copiar</button></div></div>`;
+
+  /* ---------- pagar e informar ---------- */
+  function blocoPagar() {
+    const c = ler(), p = c && c.plano; if (!p || !p.pix) return '';
+    return `<div class="card pagar"><div class="xs mut">Sua mensalidade</div><h2 class="disp">${reaisDe(p.valor)}</h2>
+      <button type="button" class="btn full" data-act="ctPixCopiar">Copiar Pix copia e cola</button>
+      <p class="xs mut">No banco, quem recebe aparece como <b>${e(p.nome)}</b>.</p>
+      ${p.informou ? `<p class="sm"><b>Pagamento informado em ${diaBr(p.informou)}.</b> ${p.provisorio && p.provisorio >= today() ? `Liberado até ${diaBr(p.provisorio)} enquanto conferimos.` : 'Aguardando a confirmação.'}</p>`
+        : `<p class="sm">Depois de pagar, avise aqui:</p>
+          <label class="f" style="margin-top:0">Nome de quem pagou</label><input id="pagador" maxlength="60" autocomplete="off" placeholder="Como aparece no banco">
+          <label class="f">Sua senha do app</label><input id="pagSenha" type="password" autocomplete="current-password">
+          <button type="button" class="btn full ghost" data-act="ctInformar" style="margin-top:12px">Informar pagamento</button>`}</div>`;
+  }
+  // o que aparece na aba "Pagamento" do menu
+  function vPagamento() {
+    const c = ler(), p = c && c.plano;
+    if (!p || c.dona) return topo('Pagamento', { voltar: true }) + '<div class="card empty">Nada pra pagar por aqui.</div>';
+    return topo('Pagamento', { voltar: true })
+      + `<div class="card">${p.num ? `<p class="numero" style="margin-top:0">Você é o usuário <b>#${e(p.num)}</b></p>` : ''}<p class="sm mut">${c.pagoAte ? 'Pago até ' + diaBr(c.pagoAte) : 'Ainda sem pagamento confirmado'}</p></div>`
+      + (blocoPagar() || '<div class="card empty">O pagamento por aqui ainda não foi configurado.</div>')
+      + `<div class="lbl">Histórico</div><div class="card">${p.historico && p.historico.length ? tabelaPag(p.historico) : '<p class="sm mut">Nenhum pagamento confirmado ainda.</p>'}</div>`
+      + cartaoContato();
+  }
+  const resumoPagamento = () => {
+    const c = ler(), p = c && !c.dona && c.plano; if (!p) return '';
+    return p.informou ? 'Aguardando confirmação' : c.pagoAte ? 'Pago até ' + diaBr(c.pagoAte) : 'Pagar e informar';
+  };
 
   /* ---------- tela da desenvolvedora ---------- */
   const marcadas = new Set();
@@ -235,23 +299,51 @@ const CONTAS = (() => {
   // a dona usa a própria sessão; a chave comprida não precisa ficar guardada no celular
   const chaveAdmin = () => { const c = ler(); return c && c.dona ? 'dona:' + c.ficha : localStorage.getItem('msw_admin') || ''; };
   async function carregarUsuarios() {
-    try { admin = (await api('usuarios', { chave: chaveAdmin() })).usuarios; erro = ''; }
+    try { const j = await api('usuarios', { chave: chaveAdmin() }); admin = j.usuarios; pixAdmin = j.pix || null; recebido = j.recebido || []; erro = ''; }
     catch (err) { erro = MSG[err] || 'Não deu certo.'; admin = null; if (err === 'chave') localStorage.removeItem('msw_admin'); }
+    const c = ler(); if (c && c.dona && admin) guardar({ ...c, conferir: admin.filter(u => u.informou).length });
     render();
   }
+  const numDe = u => u.num ? `<b class="usu-num">#${e(u.num)}</b>` : '';
+  const linkFalar = (u, corpo) => ` <a class="falar" href="${e(carta(u.email, 'Melhor de Si' + (u.num ? ' · usuário #' + u.num : ''), corpo))}">✉ Falar</a>`;
+  // liberada só pelos 3 dias, ainda sem a confirmação
+  const conferindo = u => !!u.informou && !(u.pagoAte && u.pagoAte >= today());
   function vUsuarios() {
     if (!chaveAdmin()) return topo('Usuários', { voltar: true }) + `<form class="card" id="fAdmin" onsubmit="return false"><label class="f" style="margin-top:0">Chave da desenvolvedora</label><input name="chave" type="password">${aviso()}<button class="btn full" data-act="ctChave" style="margin-top:12px">Entrar</button></form>`;
     if (!admin) { if (!erro) carregarUsuarios(); return topo('Usuários', { voltar: true }) + (aviso() || '<div class="card empty">Carregando…</div>'); }
     const br = d => d ? d.split('-').reverse().join('/') : 'nunca';
-    const velhas = admin.filter(u => u.faxina).length, n = admin.filter(u => marcadas.has(u.id)).length, pagas = admin.filter(u => u.ativa).length;
-    return topo('Usuários', { voltar: true }) + `<p class="mut sm">${plural(admin.length, 'conta', 'contas')} · ${pagas} em dia</p>`
-      + admin.slice().sort((a, b) => a.ativa - b.ativa || a.email.localeCompare(b.email)).map(u => `<div class="card usu"><div class="row"><button class="marca" data-act="ctMarcar" data-id="${e(u.id)}" aria-pressed="${marcadas.has(u.id)}" aria-label="Selecionar">${marcadas.has(u.id) ? '✓' : ''}</button><b class="sp">${e(u.email)}</b><span class="badge ${u.ativa ? 'ativo' : 'pausado'}">${u.ativa ? 'Em dia' : 'Bloqueada'}</span></div>
-        <div class="xs mut">Pago até: ${br(u.pagoAte)}${u.faxina ? ' · <b>parada há 1 ano</b>' : ''}</div>
+    const velhas = admin.filter(u => u.faxina).length, n = admin.filter(u => marcadas.has(u.id)).length, pagas = admin.filter(u => u.ativa && !conferindo(u)).length;
+    const informou = admin.filter(u => u.informou).sort((a, b) => a.informou.localeCompare(b.informou));
+    const abas = pixAdmin ? `<div class="tabs"><a href="#" class="${abaUsu === 'contas' ? 'on' : ''}" data-act="ctAba" data-v="contas">Contas</a><a href="#" class="${abaUsu === 'informou' ? 'on' : ''}" data-act="ctAba" data-v="informou">Informou pagamento${informou.length ? ` (${informou.length})` : ''}</a></div>` : '';
+    if (pixAdmin && abaUsu === 'informou') return topo('Usuários', { voltar: true }) + abas + (informou.map(cartaoInformou).join('') || '<div class="card empty">Ninguém informou pagamento.</div>')
+      + '<p class="mut sm">Confira sempre no extrato do banco. Comprovante pode ser falsificado.</p>';
+    return topo('Usuários', { voltar: true }) + abas + (pixAdmin && !pixAdmin.pix ? formPix() : '') + `<p class="mut sm">${plural(admin.length, 'conta', 'contas')} · ${pagas} em dia</p>`
+      + admin.slice().sort((a, b) => Number(a.num || 0) - Number(b.num || 0) || a.ativa - b.ativa || a.email.localeCompare(b.email)).map(u => `<div class="card usu"><div class="row"><button class="marca" data-act="ctMarcar" data-id="${e(u.id)}" aria-pressed="${marcadas.has(u.id)}" aria-label="Selecionar">${marcadas.has(u.id) ? '✓' : ''}</button>${numDe(u)}<b class="sp usu-email">${e(u.email)}</b>${u.valor ? `<span class="usu-valor">${reaisDe(u.valor)}</span>` : ''}</div>
+        <div class="xs mut" style="margin-top:6px"><span class="badge ${u.ativa ? 'ativo' : 'pausado'}">${!u.ativa ? 'Bloqueada' : conferindo(u) ? 'Conferindo' : 'Em dia'}</span> Pago até: ${br(u.pagoAte)}${u.faxina ? ' · <b>parada há 1 ano</b>' : ''}${linkFalar(u)}</div>
+        ${u.historico && u.historico.length ? `<details class="hist-d"><summary>Histórico (${u.historico.length})</summary>${tabelaPag(u.historico)}</details>` : ''}
         <div class="row" style="margin-top:10px"><button class="btn sm sp" data-act="ctMes" data-id="${e(u.id)}">Pagou +1 mês</button><button class="btn sm ghost" data-act="ctCortar" data-id="${e(u.id)}">Bloquear</button><button class="btn sm ghost" data-act="ctZerar" data-id="${e(u.id)}">Apagar</button></div></div>`).join('')
       + (admin.length ? '' : '<div class="card empty">Ninguém se cadastrou ainda.</div>')
       + (velhas ? `<button class="btn ghost full" data-act="ctParadas">Selecionar ${plural(velhas, 'parada', 'paradas')} há 1 ano</button>` : '')
       + (n ? `<button class="btn full" data-act="ctLote">Apagar ${plural(n, 'selecionada', 'selecionadas')}</button>` : '')
-      + (admin.length ? '<p class="mut sm">Apague só quem pediu por e-mail (do mesmo endereço da conta) ou está parada há 1 ano.</p>' : '');
+      + (admin.length ? '<p class="mut sm">Apague só quem pediu por e-mail (do mesmo endereço da conta) ou está parada há 1 ano.</p>' : '')
+      + (recebido.length ? `<div class="lbl">Recebido por mês</div><div class="card">${tabelaPag(recebido)}</div>` : '')
+      + (pixAdmin && pixAdmin.pix ? formPix() : '');
+  }
+  function cartaoInformou(u) {
+    const dias = u.provisorio ? Math.round((parse(u.provisorio) - parse(today())) / 86400000) : -1;
+    const prazo = !u.provisorio ? 'sem acesso até você confirmar' : dias < 0 ? '<b>prazo acabou, sem acesso</b>' : dias === 0 ? '<b>último dia de acesso</b>' : `liberado por mais ${plural(dias, 'dia', 'dias')}`;
+    return `<div class="card usu"><div class="row">${numDe(u)}<b class="sp usu-email">${e(u.email)}</b><span class="usu-valor">${reaisDe(u.valor)}</span></div>
+      <div class="sm">Quem pagou: <b>${e(u.pagador)}</b></div><div class="xs mut">Informou em ${diaBr(u.informou)} · ${prazo}${linkFalar(u, `Oi! Sobre o pagamento que você informou no Melhor de Si em ${diaBr(u.informou)}: pode me mandar o comprovante?`)}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm sp" data-act="ctConfirmar" data-id="${e(u.id)}">Confirmar +1 mês</button><button class="btn sm ghost" data-act="ctNegar" data-id="${e(u.id)}">Não achei</button></div></div>`;
+  }
+  function formPix() {
+    const p = pixAdmin;
+    return `<div class="lbl">Seu Pix (pra receber)</div><form class="card" id="fPix" onsubmit="return false">
+      <label class="f" style="margin-top:0">Chave Pix (use a aleatória)</label><input name="pix" maxlength="77" autocomplete="off" autocapitalize="off" value="${e(p.pix)}">
+      <label class="f">Seu nome, como no banco</label><input name="nome" maxlength="25" value="${e(p.nome)}">
+      <label class="f">Cidade</label><input name="cidade" maxlength="15" value="${e(p.cidade || 'Sao Paulo')}">
+      <label class="f">Mensalidade (R$)</label><input name="preco" inputmode="decimal" value="${e(p.preco)}">
+      <button type="button" class="btn full" data-act="ctPixSalvar" style="margin-top:12px">Salvar Pix</button></form>`;
   }
   const maisUmMes = d => { const base = parse(d && d >= today() ? d : today()), dia = base.getDate(); const n = new Date(base.getFullYear(), base.getMonth() + 1, 1); n.setDate(Math.min(dia, new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate())); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
 
@@ -280,7 +372,7 @@ const CONTAS = (() => {
     const { sal } = await api('sal', { email }), k = await derivar(senha, sal);
     const j = await api('entrar', { email, prova: k.prova });
     localStorage.removeItem(LS); DB = carregar();
-    guardar({ email, senha, chave: k.chave, ficha: j.ficha, pagoAte: j.pagoAte, versao: 0, dona: email === DONA });
+    guardar({ email, senha, chave: k.chave, ficha: j.ficha, ...doPlano(j), versao: 0, dona: email === DONA });
     if (j.ativa) { try { await puxar(); } catch (err) { localStorage.removeItem(CONTA_LS); throw err; } }
     tela = 'oi'; location.hash = '#/inicio';
   }
@@ -329,7 +421,7 @@ const CONTAS = (() => {
         const sal = novoSal(), k = await derivar(v.senha, sal);
         const j = await api('criar', { email: v.email, sal, prova: k.prova, aceite: CONTRATO_V, contrato: contratoTexto() });
         localStorage.removeItem(LS); DB = carregar();
-        guardar({ email: v.email, senha: v.senha, chave: k.chave, ficha: j.ficha, pagoAte: j.pagoAte, versao: j.versao });
+        guardar({ email: v.email, senha: v.senha, chave: k.chave, ficha: j.ficha, ...doPlano(j), versao: j.versao });
         manutencao(); semearFrases(); location.hash = '#/inicio';
       });
     },
@@ -360,8 +452,38 @@ const CONTAS = (() => {
         toast('Senha trocada');
       });
     },
+    ctPixCopiar: () => ACT.copiar({ v: pixCodigo(ler().plano) }),
+    ctInformar: () => {
+      const nome = $('#pagador').value.trim();
+      if (!nome) return toast('Escreve o nome de quem pagou');
+      if ($('#pagSenha').value !== ler().senha) return toast('Senha não bate.');
+      return fazer(async () => {
+        try {
+          const j = await api('informar', { ...eu(), pagador: nome });
+          guardar({ ...ler(), ...doPlano(j) }); render();
+          toast(j.plano.provisorio && j.ativa ? `Pronto! Liberado até ${diaBr(j.plano.provisorio)} enquanto conferimos.` : 'Pronto! Assim que for confirmado, o app abre.');
+          sync();
+        } catch (err) { toast(MSG[err] || 'Não deu certo. Tenta de novo.'); throw err; }
+      });
+    },
+    ctAba: d => { abaUsu = d.v; render(); },
+    ctConfirmar: d => {
+      const u = admin.find(x => x.id === d.id); if (!confirm(`#${u.num} ${u.email}: achou ${reaisDe(u.valor)} de ${u.pagador} no extrato? Libera mais 1 mês.`)) return;
+      return fazer(async () => { await api('confirmar', { chave: chaveAdmin(), id: d.id }); admin = null; });
+    },
+    ctNegar: d => {
+      const u = admin.find(x => x.id === d.id); if (!confirm(`${u.email}: não achou o pagamento? O acesso provisório acaba agora.`)) return;
+      return fazer(async () => { await api('negar', { chave: chaveAdmin(), id: d.id }); admin = null; });
+    },
+    ctPixSalvar: () => {
+      const f = $('#fPix'), v = n => f.elements[n].value.trim();
+      return fazer(async () => {
+        try { await api('pix', { chave: chaveAdmin(), pix: v('pix'), nome: v('nome'), cidade: v('cidade'), preco: v('preco').replace(',', '.') }); admin = null; toast('Pix salvo'); }
+        catch (err) { toast(MSG[err] || 'Não deu certo. Tenta de novo.'); throw err; }
+      });
+    },
     ctChave: () => { const v = $('#fAdmin').chave.value.trim(); if (!v) return; localStorage.setItem('msw_admin', v); erro = ''; admin = null; render(); },
-    ctMes: d => { const u = admin.find(x => x.id === d.id), ate = maisUmMes(u.pagoAte); if (!confirm(`${u.email}: liberar até ${ate.split('-').reverse().join('/')}?`)) return; return fazer(async () => { await api('pago', { chave: chaveAdmin(), id: d.id, pagoAte: ate }); admin = null; await sync(); }); },
+    ctMes: d => { const u = admin.find(x => x.id === d.id), ate = maisUmMes(u.pagoAte); if (!confirm(`${u.email}: liberar até ${ate.split('-').reverse().join('/')}?`)) return; return fazer(async () => { await api('pago', { registrar: true, chave: chaveAdmin(), id: d.id, pagoAte: ate }); admin = null; await sync(); }); },
     ctCortar: d => { if (!confirm('Bloquear essa conta agora?')) return; return fazer(async () => { await api('pago', { chave: chaveAdmin(), id: d.id, pagoAte: addDays(today(), -1) }); admin = null; await sync(); }); },
     ctImportar: () => receber($('#cImp').value),
     ctImpIr: () => trazer(),
@@ -513,10 +635,13 @@ const CONTAS = (() => {
     // o que o Android precisa pra atualizar os widgets com o app fechado
     paraNativo: () => { const c = ler(); return { url: CONTAS_URL, email: c.email, ficha: c.ficha, chave: c.chave, versao: c.versao }; },
     ativo: () => !!CONTAS_URL,
+    conferir: () => (ler() || {}).conferir || 0,
+    // entrou em Usuários de novo: busca quem informou pagamento desde a última vez
+    recarregarUsuarios: () => { erro = ''; if (admin) carregarUsuarios(); },
     ehDev: () => !CONTAS_URL || !!chaveAdmin(),
     // devolve a tela que tranca o app, ou '' se pode entrar. #/usuarios sempre abre (é pela chave)
     portao: () => !CONTAS_URL || location.hash === '#/usuarios' ? '' : !ler() ? telaEntrada() : bloqueada() ? telaBloqueio() : '',
-    sync, vUsuarios, blocoPerfil, acoes, motivo: c => MSG[c] || c,
+    sync, vUsuarios, vPagamento, resumoPagamento, linkSuporte, blocoPerfil, acoes, motivo: c => MSG[c] || c,
     pedirCurso, cursos, publicarMolde,
     cursoOk: (curso, ok) => mexerCurso('cursoOk', { curso, marcado: ok }),
     cursoApagar: curso => mexerCurso('cursoApagar', { curso })

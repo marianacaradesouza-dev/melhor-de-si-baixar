@@ -117,6 +117,9 @@ function pilaresAgora() {
     desde(comeco, d => { if (rotNoDia(i, d)) c(d, rotFeito(i, d)); });
   })));
 
+  // eventos da agenda do celular que ela ligou ao pilar (só contam com ✓)
+  semana.forEach(p => fonte(p, 'agenda', c => agendaNoPilar(p).forEach(ev => { if (ev.d >= dias[0] && ev.d <= hoje) c(ev.d, ev.feito); })));
+
   return meus.map(slot => {
     if (!slot) return { id: '', nome: 'vago', v: null, vago: true, fontes: [] };
     const [id, nome] = slot, cor = cfg('pilar_cor|' + id) || '';
@@ -234,7 +237,8 @@ function cardPilares() {
   return `<div class="lbl"><span>Meus pilares <button type="button" class="pil-ajuda" data-act="pilarAjuda" aria-label="Sobre os pilares">?</button></span></div>${desenhoPilares(l, true)}
     ${din ? `<div class="card" style="margin-top:8px"><b>${e(din.nome)} quebrou</b><p class="sm">Mais de 3 meses sem nenhuma atualização, está tudo bem?</p>
       <div class="grid2"><button class="btn" data-act="pilarBem">Sim, tudo bem</button><button class="btn ghost" data-act="pilarNaoBem">Não</button></div></div>` : ''}
-    <div class="card list" style="margin-top:8px">${l.map(linha).join('')}</div>`;
+    <div class="card list" style="margin-top:8px">${l.map(linha).join('')}</div>
+    ${agPendentes().length ? `<div style="height:8px"></div>${agBotaoPendentes(agPendentes().length)}` : ''}`;
 }
 
 /* Perfil: excluir e adicionar (não tem renomear) */
@@ -250,6 +254,8 @@ function pilarApagar(id) {
   const ids = pilarIds(), m = fontesSalvas();
   T('Habitos').filter(h => h.pilar === id).forEach(h => put('Habitos', Object.assign({}, h, { pilar: '' })));
   rotGuardados().filter(i => pilarDoItem(i, ids) === id).forEach(i => pilarNoItem(i.id, ''));
+  // evento da agenda que era dele volta pra Pendentes
+  T('Config').filter(r => String(r.chave).startsWith('agp|') && (lerJson(r.valor, null) || {}).p === id).map(r => String(r.chave).slice(4)).forEach(agEsquecer);
   PILAR_FONTES.forEach(([c]) => { if (fonteEm(c, m) === id) m[c] = ''; });
   Object.keys(m).forEach(c => { if (m[c] === id) m[c] = ''; });
   setCfg('pilar_fontes', JSON.stringify(m));
@@ -288,7 +294,8 @@ function pilarLigacoes(id) {
   const soltos = rotGuardados().filter(i => { const h = rotHabito(i); return !(h && ids.includes(h.pilar)); });
   return categoria('Saúde', [['Treinos', fontes('treinos')], ['Alimentação', fontes('agua', 'refeicoes')], ['Rotina', soltos.map(i => linha('r', i.id, i.n, pilarDoItem(i, ids)))]], botao('pilarNovoItem', '+ Na Rotina'))
     + categoria('Evolução', [['Hábitos', habitosAtivos().map(h => linha('h', h.id, (h.emoji || '') + ' ' + h.nome, h.pilar))], ['Projetos', fontes('projetos').concat(projetos('projeto'))], ['Metas', projetos('meta')]], botao('pilarNovoHabito', '+ Hábito'))
-    + categoria('Estudos', [['Aulas e cursos', fontes('estudos')]], '');
+    + categoria('Estudos', [['Aulas e cursos', fontes('estudos')]], '')
+    + (agendaOn() ? categoria('Agenda do celular', [['Eventos', agPorNome().map(ev => linha('a', ev.k, ev.n, agPilarDe(ev.k)))]], '') : '');
 }
 function pilarFolha(id) {
   const cor = cfg('pilar_cor|' + id) || '';
@@ -303,6 +310,7 @@ const PILAR_ACT = {
   pilarLiga: d => {
     if (d.k === 'h') { const h = T('Habitos').find(x => x.id === d.v); put('Habitos', Object.assign({}, h, { pilar: h.pilar === d.id ? '' : d.id })); }
     else if (d.k === 'r') { const i = rotGuardados().find(x => x.id === d.v); pilarNoItem(i.id, pilarDoItem(i, pilarIds()) === d.id ? '' : d.id); }
+    else if (d.k === 'a') { const ev = agPorNome().find(x => x.k === d.v); if (agPilarDe(d.v) === d.id) agEsquecer(d.v); else if (ev) agDecidir(ev.k, ev.n, d.id); }
     else pilarNaFonte(d.v, fonteEm(d.v) === d.id ? '' : d.id);
     $('#pilLiga').innerHTML = pilarLigacoes(d.id);
   },

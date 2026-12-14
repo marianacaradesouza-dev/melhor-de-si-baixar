@@ -64,6 +64,7 @@ function abaRotina() {
   const blocos = ROT_BLOCOS.map(([n, a]) => { const x = lista.filter(i => rotBloco(i) === a); return x.length ? `<div class="lbl">${n}</div><div class="card list${quad('rot')}">${x.map(i => linhaRotina(i, ds)).join('')}</div>` : ''; }).join('');
   return chips + barra + (lista.length ? modoBt('rot') + blocos : vazio(todos.length ? 'Nada na rotina nesse dia.' : 'Monte sua rotina: o que você faz e a que horas.'))
     + `<button class="btn ghost full" data-act="rotNovo">+ Adicionar na rotina</button>
+    ${agendaSecao(ds)}
     <div class="lbl">Avisos no celular</div><div class="card">
     <label class="row" style="justify-content:space-between"><span>Pop-up no horário de cada item</span><input type="checkbox" ${c.avisar ? 'checked' : ''} data-on="rotCfg" data-f="avisar"></label>
     <label class="row" style="justify-content:space-between;margin-top:12px"><span>Carinhas (como está o dia)</span><input type="checkbox" ${c.carinhas ? 'checked' : ''} data-on="rotCfg" data-f="carinhas"></label>
