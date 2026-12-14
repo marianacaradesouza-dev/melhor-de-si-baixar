@@ -313,7 +313,7 @@ const CORES_FOGO = { laranja: '#FFB321', vermelho: '#FF3B30', azul: '#4FC3FF', v
 const doModoCaveira = v => v === 'rachado' || (v.startsWith('faixa-') && v.slice(6) in CORES_FAIXA) || (v.startsWith('chama-') && v.slice(6) in CORES_FOGO);
 // por enquanto os do Modo caveira só aparecem pra desenvolvedora testar (os níveis ainda não existem no app)
 const psCompleto = () => psTotal() > 0 && psFeitas() === psTotal();
-const iconeAtual = () => { const v = String(cfg('est|icone') || ''); return (v === 'up' && (cursoCompleto() || soDev())) || (v === 'enf' && (psCompleto() || soDev())) || (doModoCaveira(v) && soDev()) ? v : ''; };
+const iconeAtual = () => { const v = String(cfg('est|icone') || ''); return v === 'classica' || (v === 'up' && (cursoCompleto() || soDev())) || (v === 'enf' && (psCompleto() || soDev())) || (doModoCaveira(v) && soDev()) ? v : ''; };
 // o ícone escolhido vale; sem escolha, o visual Caveira de Ouro manda
 const iconeArquivo = () => iconeAtual() || (visualAtual() === 'ouro' ? 'ouro' : '');
 function pedirIconeNoCelular() { if (window.MSApp && MSApp.icone) MSApp.icone(iconeArquivo() || 'padrao'); }
@@ -331,7 +331,8 @@ function blocoIcone() {
   const livre = cursoCompleto() || soDev(), a = iconeAtual();
   const op = (v, img, nome, sub) => `<button type="button" class="est-icone ${a === v ? 'on' : ''}" data-act="estIcone" data-v="${v}">${img}<span><b>${nome}</b><small>${sub}</small></span></button>`;
   return `<div class="lbl">Ícone do app</div>
-    ${op('', '<img src="icon-192.png" alt="">', 'Caveira', 'O de sempre')}
+    ${op('', '<img src="icon-192.png" alt="">', 'Caveira de Ouro', 'O ícone do app')}
+    ${op('classica', '<img src="icon-classica-192.png" alt="">', 'Caveira clássica', 'A primeira de todas')}
     ${livre ? op('up', '<img src="icon-up-192.png" alt="">', 'Up secreto', 'Desbloqueado no curso') : op('trancado', `<i>${svgCadeado}</i>`, 'Ícone secreto', 'Conclua o curso de Investimentos')}
     ${psCompleto() || soDev() ? op('enf', '<img src="icon-enf-192.png" alt="">', 'Enfermeira', 'Primeiros Socorros') : op('trancado', `<i>${svgCadeado}</i>`, 'Caveira enfermeira', 'Conclua Primeiros Socorros')}
     ${iconesCaveira(a)}
@@ -340,7 +341,7 @@ function blocoIcone() {
 function aplicarIcone() {
   const v = iconeArquivo(), suf = v ? '-' + v : '';
   const set = (sel, href) => { const el = document.querySelector(sel); if (el && el.getAttribute('href') !== href) el.setAttribute('href', href); };
-  set('link[rel=manifest]', `manifest${v === 'ouro' || v === 'up' || v === 'enf' ? suf : ''}.webmanifest`);
+  set('link[rel=manifest]', `manifest${v === 'classica' || v === 'ouro' || v === 'up' || v === 'enf' ? suf : ''}.webmanifest`);
   set('link[rel=icon]', `icon${suf}-192.png`);
   set('link[rel=apple-touch-icon]', `icon${suf}-192.png`);
 }

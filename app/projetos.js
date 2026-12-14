@@ -162,7 +162,7 @@ function blocoVisual() {
   const livre = !!cfg('caveira30') || soDev(), a = visualAtual();
   const op = (v, img, nome, sub) => `<button type="button" class="est-icone ${a === v ? 'on' : ''}" data-act="visual" data-v="${v}">${img}<span><b>${nome}</b><small>${sub}</small></span></button>`;
   return `<div class="lbl">Visual do app</div>
-    ${op('', '<img src="icon-192.png" alt="">', 'Padrão', 'As cores que você escolheu')}
+    ${op('', '<img src="icon-classica-192.png" alt="">', 'Padrão', 'As cores que você escolheu')}
     ${livre ? op('ouro', '<img src="icon-ouro-192.png" alt="">', 'Caveira de Ouro', 'Conquistado no Modo caveira') : op('trancado', `<i>${svgCadeado}</i>`, 'Visual secreto', 'Feche um mês de Modo caveira')}`;
 }
 

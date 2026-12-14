@@ -475,6 +475,7 @@ body.naaula #estduvida{bottom:calc(78px + env(safe-area-inset-bottom))}
 
 /* ---------- contas ---------- */
 body.fora nav.bn{display:none}
+:where(img[src^="icon-"]){border-radius:22%}
 .entrada-topo{text-align:center;margin:28px 0 18px}
 .entrada-topo img{width:84px;height:84px;border-radius:22px}
 .entrada-topo h1{margin:10px 0 0;font-size:26px}
