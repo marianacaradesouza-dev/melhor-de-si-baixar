@@ -1193,6 +1193,7 @@ function vProjeto(id) {
    <div class="sp" style="${p.capa_url || cfg('fundo|' + p.id) ? 'padding-top:30px' : ''}"><h1 style="font-size:22px">${e(p.nome)}</h1><div class="sm mut">${e(p.descricao || '')}</div></div></div>
   <div class="chips" style="margin-bottom:12px">${Object.keys(STATUS).map(s => `<button class="chip ${statusDe(p) === s ? 'on' : ''}" data-act="projStatus" data-id="${e(id)}" data-v="${s}">${STATUS[s]}</button>`).join('')}</div>
   ${ehSugerido && typeof CONTAS !== 'undefined' && CONTAS.publicarMolde && CONTAS.ehDev() ? '<p class="xs mut">Este é o seu Modo caveira: as tarefas e a descrição vão pra quem escolher o sugerido. Reflexões e checks são só seus.</p>' : ''}
+  ${ehSugerido ? cardPilares() : ''}
   ${p.modelo === 'desafio' ? `<div class="lbl">Check de hoje</div>
    <div class="card" style="--c:${e(c)}"><div class="row"><div class="sp"><div class="big">${seq} ${seq === 1 ? 'dia' : 'dias'}</div><div class="sm mut">de sequência</div></div>
    <button class="ck ${chk(hoje) ? 'on' : ''}" style="width:60px;height:60px" data-act="projCheck" data-id="${e(id)}" data-d="${hoje}">✓</button></div>
@@ -1229,6 +1230,7 @@ function vPerfil() {
    <input type="file" accept="image/*" hidden data-on="fotoPerfil"><div class="xs mut" style="margin-top:6px">trocar foto</div></label></div>
   ${CONTAS.ativo() ? CONTAS.blocoPerfil() : ''}
   ${campo('nome', 'Nome')}${campo('missao', 'Frase ou missão', 'O que te move?')}
+  <div id="pilPerfil">${pilaresPerfil()}</div>
   <div class="lbl">Dados pra dieta</div><div class="card">
    <div class="grid2">${campo('peso_kg', 'Peso (kg)', '', 'text', 'decimal')}<div><label class="f">Altura (cm)</label><input name="altura_cm" inputmode="decimal" placeholder="170" value="${e(altura)}"></div>
    ${campo('idade', 'Idade', '', 'text', 'numeric')}<div><label class="f">Sexo</label><select name="sexo"><option value="F" ${pf('sexo') !== 'M' ? 'selected' : ''}>Feminino</option><option value="M" ${pf('sexo') === 'M' ? 'selected' : ''}>Masculino</option></select></div></div>
@@ -1552,6 +1554,10 @@ function folhaHabito(h) {
   <label class="f">Frequência</label>${picks('frequencia', [['todo_dia', 'Todo dia'], ['semana', 'Dias da semana'], ['vezes', 'X vezes por semana']], h.frequencia || 'todo_dia')}
   <div data-se="frequencia" data-v="semana" style="${h.frequencia === 'semana' ? '' : 'display:none'};margin-top:10px"><div class="dsel">${DOW.map(d => `<button type="button" class="${dias.includes(d) ? 'on' : ''}" data-act="tog" data-dia="${d}">${DOWL[d][0]}</button>`).join('')}</div></div>
   <div data-se="frequencia" data-v="vezes" style="${h.frequencia === 'vezes' ? '' : 'display:none'}"><label class="f">Quantas vezes</label><input name="vezes" inputmode="numeric" value="${e(Math.round(num(h.vezes)) || 3)}"></div>
+  <label class="f">Quando você faz</label>${picks('periodo', HAB_PERIODOS, h.periodo || (h.id ? '' : 'm'))}
+  <label class="f">Horário (opcional)</label><input name="horario" type="time" value="${e(h.horario || '')}">
+  <p class="xs mut" style="margin:6px 0 0">O hábito aparece na aba Rotina, nesse período.</p>
+  ${meuCaveira() ? `<label class="f">Pilar (Modo caveira)</label>${picks('pilar', pilarChips(), h.pilar || '')}` : ''}
   ${campoHorarios(h.lembrete)}
   <div style="height:16px"></div><button class="btn full" data-act="salvarHabito" data-id="${e(h.id || '')}">${h.id ? 'Salvar' : 'Criar hábito'}</button></form>`);
 }
@@ -1598,6 +1604,12 @@ document.addEventListener('scroll', ev => {
   marcaRoda(el, Math.max(0, Math.min(el.children.length - 1, Math.round(el.scrollTop / 40))));
 }, true);
 document.addEventListener('input', ev => { if (ev.target.name === 'valor' && ev.target.form) resumoRec(ev.target.form); });
+// no hábito, o horário escolhe o período sozinho
+['input', 'change'].forEach(t => document.addEventListener(t, ev => {
+  const f = ev.target.name === 'horario' && ev.target.value && ev.target.form;
+  const b = f && f.querySelector(`[data-grupo="periodo"] [data-v="${periodoDe(ev.target.value)}"]`);
+  if (b) b.click();
+}));
 function folhaProjeto(p, tipo) {
   const novo = !p;
   p = p || { cor: VIVID[projetosVivos().length % 8], emoji: tipo === 'meta' ? '🎯' : '🔥', icone: 'emoji', modelo: 'desafio', status: 'ativo', tipo: tipo === 'meta' ? 'meta' : 'projeto' };
@@ -1676,6 +1688,7 @@ const ACT = {
     const g = el.closest('[data-grupo]'); g.querySelectorAll('.on').forEach(b => b.classList.remove('on')); el.classList.add('on');
     const inp = el.closest('form').querySelector(`[name="${d.n}"]`); if (inp) inp.value = d.v;
     mostrarSe(d.n, d.v);
+    if (d.n === 'periodo') { const h = el.closest('form').querySelector('[name=horario]'); if (h && h.value && periodoDe(h.value) !== d.v) h.value = ''; }
     if (d.n === 'tipo') { const c = el.closest('form').querySelector('[name=categoria]'); if (c) { c.value = ''; el.closest('form').querySelector('[name=sub]').value = ''; el.closest('form').querySelector('.catsel').innerHTML = catRotulo(''); } }
     if (d.n === 'rep') posRodas();
     if (d.n === 'icone' && d.v === 'capa') el.closest('form').querySelector('[data-on=capa]').click();
@@ -1698,7 +1711,8 @@ const ACT = {
     if (!f.nome.trim()) return toast('Dá um nome pro hábito');
     const dias = $$('.sheet .dsel .on').map(b => b.dataset.dia).join(',');
     const base = d.id ? T('Habitos').find(h => h.id === d.id) : { id: uid('h'), ativo: true, ordem: T('Habitos').length + 1, criado_em: today() };
-    put('Habitos', Object.assign({}, base, { nome: f.nome.trim(), emoji: f.emoji, cor: f.cor, frequencia: f.frequencia, dias_semana: f.frequencia === 'semana' ? dias : '', vezes: f.frequencia === 'vezes' ? num(f.vezes) : '', lembrete: f.lembrete }));
+    put('Habitos', Object.assign({}, base, { nome: f.nome.trim(), emoji: f.emoji, cor: f.cor, frequencia: f.frequencia, dias_semana: f.frequencia === 'semana' ? dias : '', vezes: f.frequencia === 'vezes' ? num(f.vezes) : '', lembrete: f.lembrete,
+      periodo: f.horario ? periodoDe(f.horario) : f.periodo, horario: f.horario, pilar: f.pilar !== undefined ? f.pilar : (base.pilar || '') }));
     fecharTudo(); render(); toast(d.id ? 'Hábito salvo' : 'Hábito criado 💪');
   },
   pausarHabito: d => { const h = T('Habitos').find(x => x.id === d.id); put('Habitos', Object.assign({}, h, { ativo: !(B(h.ativo) || h.ativo === '') })); render(); },
@@ -1934,7 +1948,7 @@ const ACT = {
   },
   guardar: d => folha(`<h2>Mexer na caixinha</h2><form onsubmit="return false"><label class="f">Valor (R$)</label><input name="v" inputmode="decimal" required>
     <div style="height:14px"></div><div class="grid2"><button class="btn" data-act="guardarOk" data-id="${e(d.id)}" data-n="1">Guardar</button><button class="btn ghost" data-act="guardarOk" data-id="${e(d.id)}" data-n="-1">Tirar</button></div></form>`),
-  guardarOk: d => { const c = T('Fin_Caixinhas').find(x => x.id === d.id); const v = num(formDados().v) * +d.n; put('Fin_Caixinhas', Object.assign({}, c, { guardado: Math.round((num(c.guardado) + v) * 100) / 100 })); fecharTudo(); render(); },
+  guardarOk: d => { const c = T('Fin_Caixinhas').find(x => x.id === d.id); const v = num(formDados().v) * +d.n; put('Fin_Caixinhas', Object.assign({}, c, { guardado: Math.round((num(c.guardado) + v) * 100) / 100 })); if (v) setCfg('cx_mov|' + c.id, today()); fecharTudo(); render(); },
   tirarCaixinha: d => folha(`<h2>Excluir caixinha?</h2><button class="btn danger full" data-act="tirarCaixinhaOk" data-id="${e(d.id)}">Excluir</button>`),
   tirarCaixinhaOk: d => { apaga('Fin_Caixinhas', T('Fin_Caixinhas').find(x => x.id === d.id)); fecharTudo(); render(); },
 
@@ -2065,7 +2079,7 @@ const ON = {
   }
 };
 
-Object.assign(ACT, EST_ACT, LEMBRETE_ACT, PROJETO_ACT);
+Object.assign(ACT, EST_ACT, LEMBRETE_ACT, PROJETO_ACT, PILAR_ACT);
 Object.assign(ON, LEMBRETE_ON, PROJETO_ON);
 
 // toque no aviso de erro: mostra o motivo e tenta de novo

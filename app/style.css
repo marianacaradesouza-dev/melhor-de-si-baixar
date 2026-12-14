@@ -652,3 +652,19 @@ body.ouro .top .ttl{color:var(--acc)}
 /* sem isso o navegador rola junto enquanto a trilha abre e esconde o título da sessão */
 html:has(.est-trilha){overflow-anchor:none}
 .baixar-app{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:11px 22px;border-radius:999px;border:1px solid var(--line);background:#141213;color:var(--tx);font-weight:700;text-decoration:none}
+
+/* ---------- pilares do Modo caveira ---------- */
+.pil-rk{transform-box:view-box;transform-origin:180px 200px}
+.pil-po{animation:pil-po 1s linear infinite}
+@keyframes pil-balanca{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes pil-balanca2{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes pil-po{from{transform:translateY(0);opacity:1}to{transform:translateY(70px);opacity:0}}
+.pil-olha{animation:pil-olha 1.8s ease-in-out infinite}
+@keyframes pil-olha{0%,40%,100%{transform:translateX(-6px)}50%,90%{transform:translateX(6px)}}
+.lbl button.pil-ajuda{display:inline-block;width:22px;height:22px;margin-left:8px;padding:0;border-radius:50%;border:1px solid var(--mut);background:none;font-weight:700;line-height:20px;cursor:pointer;vertical-align:middle}
+.pil-cor{width:14px;height:14px;border-radius:50%;flex:none}
+button.pil-liga{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pil-liga small{display:block;font-size:12px;color:var(--mut)}
+.pil-liga .ck.mini{background:none;border:0}
+.pil-sub{font-size:12px;color:var(--mut);font-weight:700;padding:10px 0 2px}
+.pil-mais{margin-top:8px}
