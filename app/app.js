@@ -282,6 +282,8 @@ function imprevisto(hid, ds) {
 }
 // tira as marcas do mesmo dia (menos a que vai ser regravada)
 const impApagar = (id, ds, menos) => impIds(id).forEach(x => { if (x !== menos && cfg('imp|' + ds + '|' + x)) apaga('Config', { chave: 'imp|' + ds + '|' + x }); });
+// "Não fiz" na notificação: só vale pro dia, some sozinho se marcar feito ou um imprevisto depois
+const naofiz = (id, ds) => !feito(id, ds) && !imprevisto(id, ds) && !!cfg('nf|' + ds + '|' + id);
 const CATS = { Profissional: ['Hora extra', 'Demanda urgente', 'Reunião fora de hora', 'Saúde', 'Outro'], Pessoal: ['Saúde', 'Família', CONTAS_URL ? 'Pet' : 'Pandora', 'Faculdade', 'Transporte', 'Cansaço', 'Outro'], Rotina: ['Não deu tempo', 'Me atrasei', 'Dormi demais', 'Esqueci', 'Sem vontade', 'Outro'] };
 const catsDe = tipo => CATS[tipo].concat(lerJson(cfg('imp_cats'), {})[tipo] || []);
 function folhaImprevisto(hid, ds, tipo, cat, criando) {
@@ -673,24 +675,25 @@ function cardFrase(f, widget) {
   <div class="acoes">${f.id ? `<button class="btn sm ghost" data-act="favFrase" data-id="${e(f.id)}">${B(f.favorita) ? '♥' : '♡'}</button>` : ''}
   <button class="btn sm ghost" data-act="outraFrase">Outra frase</button>${ch ? `<button class="btn sm ghost sobre" data-act="sobreAutor" data-a="${e(f.autor || '')}" aria-label="Descubra mais sobre o autor" title="Descubra mais sobre o autor">?</button>` : ''}${widget ? `<a class="btn sm ghost" href="./" target="_blank">App</a>` : ''}</div></div>`;
 }
-function prog(f, t, c = 0) {
-  return `<div class="prog"><b>${f} de ${t}</b><span class="mut sm">feitos hoje</span><div class="bar"><i style="width:${t ? Math.round(f / t * 100) : 0}%"></i>${c ? `<u style="width:${Math.round(c / t * 100)}%"></u>` : ''}</div></div>`;
+function prog(f, t, c = 0, nf = 0) {
+  return `<div class="prog"><b>${f} de ${t}</b><span class="mut sm">feitos hoje</span><div class="bar"><i style="width:${t ? Math.round(f / t * 100) : 0}%"></i>${c ? `<u class="cz" style="width:${Math.round(c / t * 100)}%"></u>` : ''}${nf ? `<u class="nf" style="width:${Math.round(nf / t * 100)}%"></u>` : ''}</div></div>`;
 }
 // marcado como imprevisto e não feito: aparece em cinza
 const cinza = (id, ds) => !feito(id, ds) && !!imprevisto(id, ds);
 // quantidade de bolinhas = quantidade de vezes que o hábito pede
 function bolinhas(h, ds) {
-  const bola = (f, t, c) => `<i class="${f ? 'f' : c ? 'cz' : ''} ${t ? 't' : ''}"></i>`;
+  const bola = (f, t, c, nf) => `<i class="${f ? 'f' : nf ? 'nf' : c ? 'cz' : ''} ${t ? 't' : ''}"></i>`;
   const n = porSemana(h);
   if (n) {
-    // primeiro as feitas, depois as de imprevisto
+    // primeiro as feitas, depois as de imprevisto, depois as de "não fiz"
     const f = feitosNaSemana(h, ds), hojeFeito = feito(h.id, ds);
-    const antes = semanaDe(ds).filter(d => d !== ds && cinza(h.id, d)).length, c = antes + (cinza(h.id, ds) ? 1 : 0);
-    const vez = hojeFeito ? f - 1 : f + antes;
-    return [...Array(n)].map((_, i) => bola(i < f, i === Math.min(vez, n - 1), i >= f && i < f + c)).join('');
+    const antesCz = semanaDe(ds).filter(d => d !== ds && cinza(h.id, d)).length, c = antesCz + (cinza(h.id, ds) ? 1 : 0);
+    const antesNf = semanaDe(ds).filter(d => d !== ds && naofiz(h.id, d)).length, nf = antesNf + (naofiz(h.id, ds) ? 1 : 0);
+    const vez = hojeFeito ? f - 1 : f + antesCz + antesNf;
+    return [...Array(n)].map((_, i) => bola(i < f, i === Math.min(vez, n - 1), i >= f && i < f + c, i >= f + c && i < f + c + nf)).join('');
   }
   const dias = h.frequencia === 'semana' ? semanaDe(ds).filter(d => doDia(h, d)) : [...Array(7)].map((_, i) => addDays(ds, i - 6));
-  return dias.map(d => bola(feito(h.id, d), d === ds, cinza(h.id, d))).join('');
+  return dias.map(d => bola(feito(h.id, d), d === ds, cinza(h.id, d), naofiz(h.id, d))).join('');
 }
 function cardHabito(h, ds) {
   const c = h.cor || corDe(h.id);
@@ -707,14 +710,58 @@ function cardHabito(h, ds) {
     <div class="hacts"><button class="ck mini ${ok ? 'on' : ''}" data-act="hab" data-id="${e(h.id)}" data-d="${ds}" aria-label="Marcar"><i>✓</i></button>
     <button class="impb ${imprevisto(h.id, ds) ? 'on' : ''}" data-act="impAbrir" data-id="${e(h.id)}" data-d="${ds}" aria-label="Registrar imprevisto"><i>!</i><span>imprevisto</span></button></div></div>`;
 }
-function calendario(mes, classe, act, id) {
+// dia da revisão obrigatória no Check de hoje (provisório: último dia do mês, até decidirmos o ciclo dos pilares)
+const diaRevisao = ds => addDays(ds, 1).slice(5, 7) !== ds.slice(5, 7);
+function hexParaHsl(hex) {
+  hex = (hex || '').replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(hex)) hex = 'A3263A';
+  const r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+function hslParaHex(h, s, l) {
+  h /= 360; s /= 100; l /= 100;
+  let r, g, b;
+  if (s === 0) r = g = b = l;
+  else {
+    const hue2rgb = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1 / 3); g = hue2rgb(p, q, h); b = hue2rgb(p, q, h - 1 / 3);
+  }
+  const t = v => Math.round(v * 255).toString(16).padStart(2, '0');
+  return '#' + t(r) + t(g) + t(b);
+}
+// cor da chama a partir da cor do tema/projeto: sem escolher à parte
+function coresChama(hex) {
+  const { h, s, l } = hexParaHsl(hex);
+  if (s < 8) return ['#E8470F', '#FFB321']; // tema sem cor definida: laranja padrão
+  return [hslParaHex(h, Math.max(s, 65), Math.min(Math.max(l * 0.55, 26), 46)), hslParaHex((h + 18) % 360, Math.max(s, 55), Math.min(Math.max(l * 1.6 + 18, 58), 84))];
+}
+const CHAMA_A = 'M100-34C112-6 140-2 142 24C152 18 156 6 154-6C178 16 194 42 188 70C198 66 204 58 206 46C218 82 214 134 182 160C164 176 136 184 100 184C64 184 36 176 18 160C-14 134-18 82-6 46C-4 58 2 66 12 70C6 42 22 16 46-6C44 6 48 18 58 24C60-2 88-6 100-34z';
+const CHAMA_B = 'M102-6C110 16 134 22 134 44C144 40 150 30 150 22C170 44 190 74 184 108C180 150 148 176 100 176C52 176 20 150 16 108C12 78 24 52 40 36C40 50 46 58 56 62C52 34 80 26 102-6z';
+// chama ao redor do quadrado do dia de revisão, no mesmo desenho do ícone "chama"
+function svgChama(cor) {
+  const [fora, dentro] = coresChama(cor);
+  return `<svg viewBox="-40 -50 280 250" class="chama-dia" aria-hidden="true"><path d="${CHAMA_A}" fill="${fora}"/><path d="${CHAMA_B}" fill="${dentro}"/></svg>`;
+}
+function calendario(mes, classe, act, id, extra) {
   const [y, m] = mes.split('-').map(Number);
   const pri = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate();
   let h = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<div class="w">${x}</div>`).join('');
   for (let i = 0; i < pri; i++) h += '<div></div>';
   for (let d = 1; d <= n; d++) {
     const ds = `${mes}-${pad(d)}`;
-    h += `<button class="${classe(ds)}" data-act="${act}" data-id="${e(id)}" data-d="${ds}">${d}</button>`;
+    h += `<button class="${classe(ds)}" data-act="${act}" data-id="${e(id)}" data-d="${ds}">${extra ? extra(ds) : ''}${d}</button>`;
   }
   return `<div class="cal">${h}</div>`;
 }
@@ -751,7 +798,7 @@ function vInicio() {
   ${tr ? `<div class="lbl">Treino de hoje</div><div class="card row" style="border-left:4px solid ${e(tr.cor || '#FF4D5E')}"><div class="sp"><b>${e(tr.nome)}</b><div class="sm mut">${e(tr.resumo || '')}</div></div>
      ${trFeito ? '<span class="chip on">Feito ✓</span>' : `<a class="btn sm" href="#/treinar/${e(tr.id)}">Treinar</a>`}</div>` : ''}
   <div class="lbl">Hábitos de hoje <a href="#/evolucao/hab">ver todos →</a></div>
-  ${habs.length ? prog(nf, habs.length, habs.filter(h => cinza(h.id, hoje)).length) + habs.map(h => cardHabito(h, hoje)).join('') : vazio('Nenhum hábito pra hoje.', '<button class="btn sm" data-act="novoHabito">Criar hábito</button>')}
+  ${habs.length ? prog(nf, habs.length, habs.filter(h => cinza(h.id, hoje)).length, habs.filter(h => naofiz(h.id, hoje)).length) + habs.map(h => cardHabito(h, hoje)).join('') : vazio('Nenhum hábito pra hoje.', '<button class="btn sm" data-act="novoHabito">Criar hábito</button>')}
   <div class="lbl">Finanças de ${MESES[+m.slice(5) - 1]} <a href="#/financas">abrir →</a></div>
   <a href="#/financas" class="sum3" style="display:grid"><div><span>Entrou</span><b class="pos">${brl(ent)}</b></div><div><span>Saiu</span><b class="neg">${brl(sai)}</b></div><div><span>Sobrou</span><b>${brl(ent - sai)}</b></div></a>
   ${projs.length ? `<div class="lbl">Meus projetos <a href="#/evolucao">todos →</a></div><div class="chips">${projs.map(p => `<a class="chip" href="#/projeto/${e(p.id)}"><i style="background:${e(p.cor || corDe(p.id))}"></i>${e(p.emoji || '')} ${e(p.nome)}</a>`).join('')}</div>` : ''}
@@ -780,7 +827,7 @@ function abaHabitos() {
   const pausados = T('Habitos').filter(h => !(B(h.ativo) || h.ativo === ''));
   const nf = doHoje.filter(h => feito(h.id, hoje)).length;
   return `<p class="mut sm" style="margin:0 0 10px">${dataLonga(hoje)}</p>
-  ${todos.length ? prog(nf, doHoje.length, doHoje.filter(h => cinza(h.id, hoje)).length) + modoBt('hab') : ''}
+  ${todos.length ? prog(nf, doHoje.length, doHoje.filter(h => cinza(h.id, hoje)).length, doHoje.filter(h => naofiz(h.id, hoje)).length) + modoBt('hab') : ''}
   ${doHoje.length ? `<div class="itens${quad('hab')}">${doHoje.map(h => cardHabito(h, hoje)).join('')}</div>` : (todos.length ? '' : vazio('Você ainda não tem hábitos.', '<button class="btn sm" data-act="novoHabito">Criar o primeiro</button>'))}
   ${folga.length ? `<div class="lbl">De folga hoje</div><div class="itens${quad('hab')}">${folga.map(h => cardHabito(h, hoje)).join('')}</div>` : ''}
   ${pausados.length ? `<div class="lbl">Pausados</div><div class="card list">${pausados.map(h => `<a class="li" href="#/habito/${e(h.id)}"><span>${e(h.emoji || '✨')}</span><span class="sp">${e(h.nome)}</span><span class="mut">›</span></a>`).join('')}</div>` : ''}
@@ -801,7 +848,7 @@ function vHabito(id) {
    <button class="btn sm ghost" data-act="editHabito" data-id="${e(id)}">Editar</button></div>
   <div class="stats"><div><b>${sequencia(h)}</b><span>${porSemana(h) ? 'semanas seguidas' : 'sequência atual'}</span></div><div><b>${melhorSeq(h)}</b><span>${porSemana(h) ? 'melhor em semanas' : 'melhor sequência'}</span></div><div><b>${noMes}</b><span>feitos no mês</span></div></div>
   <div class="card"><div class="mes"><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="-1">‹</button><b>${mesNome(mes)}</b><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="1">›</button></div>
-  ${calendario(mes, ds => [feito(id, ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', doDia(h, ds) ? '' : 'x', cinza(id, ds) ? 'cz' : ''].join(' '), 'habDia', id)}
+  ${calendario(mes, ds => [feito(id, ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', doDia(h, ds) ? '' : 'x', cinza(id, ds) ? 'cz' : '', naofiz(id, ds) ? 'nf' : ''].join(' '), 'habDia', id)}
   <p class="xs mut" style="margin:12px 0 0">Esqueceu de marcar? Toque no dia que você fez. Toque de novo pra desmarcar.</p></div>
   <div class="row" style="gap:10px;margin-top:6px"><button class="btn ghost sp" data-act="pausarHabito" data-id="${e(id)}">${B(h.ativo) || h.ativo === '' ? 'Pausar hábito' : 'Reativar hábito'}</button>
   <button class="btn danger" data-act="excluirHabito" data-id="${e(id)}">Excluir</button></div></div>`;
@@ -1214,7 +1261,7 @@ function vProjeto(id) {
    <div class="card" style="--c:${e(c)}"><div class="row"><div class="sp"><div class="big">${seq} ${seq === 1 ? 'dia' : 'dias'}</div><div class="sm mut">de sequência</div></div>
    <button class="ck ${chk(hoje) ? 'on' : ''}" style="width:60px;height:60px" data-act="projCheck" data-id="${e(id)}" data-d="${hoje}">✓</button></div>
    <div class="mes" style="margin-top:12px"><button class="ibtn" data-act="projMes" data-id="${e(id)}" data-n="-1">‹</button><b>${mesNome(mes)}</b><button class="ibtn" data-act="projMes" data-id="${e(id)}" data-n="1">›</button></div>
-   ${calendario(mes, ds => [chk(ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : ''].join(' '), 'projCheck', id)}</div>` : ''}
+   ${calendario(mes, ds => [chk(ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', diaRevisao(ds) ? 'rev' : ''].join(' '), 'projCheck', id, ds => diaRevisao(ds) ? svgChama(c) : '')}</div>` : ''}
   ${secoesProjeto(p, c, itens)}
   ${anexosProjeto(p, itens)}
   <div class="lbl">Ajustes</div>
@@ -1381,7 +1428,7 @@ function wSonho(id) {
 }
 function wHabitos() {
   const hoje = today(), habs = habitosAtivos().filter(h => doDia(h, hoje) || feito(h.id, hoje)), nf = habs.filter(h => feito(h.id, hoje)).length;
-  return `<div class="row" style="margin-bottom:8px"><b class="disp sp">Hábitos de hoje</b>${MODO ? '<span class="sync"></span>' : ''}</div>${prog(nf, habs.length, habs.filter(h => cinza(h.id, hoje)).length)}${habs.map(h => cardHabito(h, hoje)).join('') || '<div class="empty">Nada pra hoje.</div>'}`;
+  return `<div class="row" style="margin-bottom:8px"><b class="disp sp">Hábitos de hoje</b>${MODO ? '<span class="sync"></span>' : ''}</div>${prog(nf, habs.length, habs.filter(h => cinza(h.id, hoje)).length, habs.filter(h => naofiz(h.id, hoje)).length)}${habs.map(h => cardHabito(h, hoje)).join('') || '<div class="empty">Nada pra hoje.</div>'}`;
 }
 function wSeq(id) {
   const hs = habitosAtivos(), h = hs.find(x => x.id === id) || hs[0];
@@ -1627,6 +1674,15 @@ document.addEventListener('input', ev => { if (ev.target.name === 'valor' && ev.
   const b = f && f.querySelector(`[data-grupo="periodo"] [data-v="${periodoDe(ev.target.value)}"]`);
   if (b) b.click();
 }));
+// pop-up do dia de revisão no Modo caveira: uma vez por dia, ao abrir o projeto
+function popRevisao() {
+  setCfg('rev_visto|' + today(), '1');
+  folha(`<div style="text-align:center;padding:6px 6px 2px">
+  <div style="font-size:56px;line-height:1">💀</div>
+  <h2 style="margin:14px 0 8px">Sua primeira reunião está chegando.</h2>
+  <p class="mut" style="line-height:1.5;margin:0 0 16px">Se prepare — ali vamos conversar sobre quem você realmente é.</p>
+  <button class="btn full" data-act="fechar">Entendi</button></div>`);
+}
 function folhaProjeto(p, tipo) {
   const novo = !p;
   p = p || { cor: VIVID[projetosVivos().length % 8], emoji: tipo === 'meta' ? '🎯' : '🔥', icone: 'emoji', modelo: 'desafio', status: 'ativo', tipo: tipo === 'meta' ? 'meta' : 'projeto' };
@@ -2305,7 +2361,8 @@ function render() {
   const v = VIEWS[r] || vInicio;
   const porta = CONTAS.portao(); document.body.classList.toggle('fora', !!porta);
   if (porta) { app.innerHTML = porta; statusSync(); return; }
-  app.innerHTML = v(a ? decodeURIComponent(a) : a, b);
+  const pid = a ? decodeURIComponent(a) : a;
+  app.innerHTML = v(pid, b);
   const nav = document.querySelector('body > nav.bn'); const html = navBar(VIEWS[r] ? location.hash.replace(/^#\/?/, '') : 'inicio');
   if (nav) nav.outerHTML = html; else document.body.insertAdjacentHTML('beforeend', html);
   pintaDieta(); hidratar(); statusSync(); ajustaRosca(); estAoDesenhar(r); limitar7();
@@ -2317,6 +2374,8 @@ function render() {
   if (MODO) document.body.classList.add('widget');
   manutencao();
   render();
+  // pop-up do dia de revisão: pra quem tem o Modo caveira, assim que entra no app
+  if (!MODO && !CONTAS.portao() && (meuCaveira() || {}).id && diaRevisao(today()) && !cfg('rev_visto|' + today())) popRevisao();
   window.addEventListener('hashchange', () => { fecharTudo(); if (location.hash === '#/usuarios') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', statusSync);

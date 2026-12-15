@@ -121,7 +121,10 @@ body{background:transparent}
 .dots i.x{opacity:.3}
 .dots i.cz,.cal button.cz{background:#8E8A86;border-color:#8E8A86}
 .cal button.cz{color:#0B0A0B}
+.dots i.nf,.cal button.nf{background:var(--acc);border-color:var(--acc)}
+.cal button.nf{color:#0B0A0B}
 .prog .bar,.rprog .bar{display:flex;gap:2px}.prog .bar u,.rprog .bar u{display:block;height:100%;border-radius:9px;background:#8E8A86}
+.prog .bar u.nf,.rprog .bar u.nf{background:var(--acc)}
 .dots i.t{outline:2px solid color-mix(in srgb,var(--c) 45%,transparent);outline-offset:2px}
 .ck{width:46px;height:46px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-size:20px;color:transparent;flex:none;transition:.15s}
 .ck.on{background:var(--c);color:#0B0A0B}
@@ -137,6 +140,8 @@ body{background:transparent}
 .cal button.t{border:2px solid var(--acc)}
 .cal button.n{opacity:.25;pointer-events:none}
 .cal button.x{opacity:.45}
+.cal button.rev{position:relative;z-index:0;overflow:visible;opacity:1!important;background:transparent;border-color:transparent}
+.cal button.rev .chama-dia{position:absolute;z-index:-1;left:50%;top:39%;width:130%;height:116%;transform:translate(-50%,-50%);pointer-events:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
 .stats>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
 .stats b{display:block;font-size:22px;font-family:"Space Grotesk",Inter,system-ui,sans-serif}
