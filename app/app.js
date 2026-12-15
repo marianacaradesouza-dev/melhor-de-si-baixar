@@ -270,7 +270,18 @@ const habitosAtivos = () => T('Habitos').filter(h => B(h.ativo) || h.ativo === '
 const lerJson = (v, padrao) => { try { return JSON.parse(v) || padrao; } catch (err) { return padrao; } };
 const macro = id => lerJson(id ? cfg('macro|' + id) : '', {});
 const mexeu = pid => { if (pid) { const k = 'mex|' + today() + '|' + pid; if (!cfg(k)) setCfg(k, '1'); } };
-const imprevisto = (hid, ds) => lerJson(cfg('imp|' + ds + '|' + hid), null);
+// o imprevisto do hábito e o do item da Rotina ligado a ele são o mesmo
+function impIds(id) {
+  const itens = rotGuardados(), hab = (itens.find(i => i.id === id) || {}).hab || id;
+  return [id, hab, ...itens.filter(i => i.hab === hab).map(i => i.id)].filter((x, n, l) => l.indexOf(x) === n);
+}
+function imprevisto(hid, ds) {
+  let v = lerJson(cfg('imp|' + ds + '|' + hid), null);
+  if (!v) for (const x of impIds(hid)) if ((v = lerJson(cfg('imp|' + ds + '|' + x), null))) break;
+  return v;
+}
+// tira as marcas do mesmo dia (menos a que vai ser regravada)
+const impApagar = (id, ds, menos) => impIds(id).forEach(x => { if (x !== menos && cfg('imp|' + ds + '|' + x)) apaga('Config', { chave: 'imp|' + ds + '|' + x }); });
 const CATS = { Profissional: ['Hora extra', 'Demanda urgente', 'Reunião fora de hora', 'Saúde', 'Outro'], Pessoal: ['Saúde', 'Família', CONTAS_URL ? 'Pet' : 'Pandora', 'Faculdade', 'Transporte', 'Cansaço', 'Outro'], Rotina: ['Não deu tempo', 'Me atrasei', 'Dormi demais', 'Esqueci', 'Sem vontade', 'Outro'] };
 const catsDe = tipo => CATS[tipo].concat(lerJson(cfg('imp_cats'), {})[tipo] || []);
 function folhaImprevisto(hid, ds, tipo, cat, criando) {
@@ -662,19 +673,24 @@ function cardFrase(f, widget) {
   <div class="acoes">${f.id ? `<button class="btn sm ghost" data-act="favFrase" data-id="${e(f.id)}">${B(f.favorita) ? '♥' : '♡'}</button>` : ''}
   <button class="btn sm ghost" data-act="outraFrase">Outra frase</button>${ch ? `<button class="btn sm ghost sobre" data-act="sobreAutor" data-a="${e(f.autor || '')}" aria-label="Descubra mais sobre o autor" title="Descubra mais sobre o autor">?</button>` : ''}${widget ? `<a class="btn sm ghost" href="./" target="_blank">App</a>` : ''}</div></div>`;
 }
-function prog(f, t) {
-  return `<div class="prog"><b>${f} de ${t}</b><span class="mut sm">feitos hoje</span><div class="bar"><i style="width:${t ? Math.round(f / t * 100) : 0}%"></i></div></div>`;
+function prog(f, t, c = 0) {
+  return `<div class="prog"><b>${f} de ${t}</b><span class="mut sm">feitos hoje</span><div class="bar"><i style="width:${t ? Math.round(f / t * 100) : 0}%"></i>${c ? `<u style="width:${Math.round(c / t * 100)}%"></u>` : ''}</div></div>`;
 }
+// marcado como imprevisto e não feito: aparece em cinza
+const cinza = (id, ds) => !feito(id, ds) && !!imprevisto(id, ds);
 // quantidade de bolinhas = quantidade de vezes que o hábito pede
 function bolinhas(h, ds) {
-  const bola = (f, t) => `<i class="${f ? 'f' : ''} ${t ? 't' : ''}"></i>`;
+  const bola = (f, t, c) => `<i class="${f ? 'f' : c ? 'cz' : ''} ${t ? 't' : ''}"></i>`;
   const n = porSemana(h);
   if (n) {
-    const f = feitosNaSemana(h, ds), atual = feito(h.id, ds) ? f - 1 : f;
-    return [...Array(n)].map((_, i) => bola(i < f, i === Math.min(atual, n - 1))).join('');
+    // primeiro as feitas, depois as de imprevisto
+    const f = feitosNaSemana(h, ds), hojeFeito = feito(h.id, ds);
+    const antes = semanaDe(ds).filter(d => d !== ds && cinza(h.id, d)).length, c = antes + (cinza(h.id, ds) ? 1 : 0);
+    const vez = hojeFeito ? f - 1 : f + antes;
+    return [...Array(n)].map((_, i) => bola(i < f, i === Math.min(vez, n - 1), i >= f && i < f + c)).join('');
   }
   const dias = h.frequencia === 'semana' ? semanaDe(ds).filter(d => doDia(h, d)) : [...Array(7)].map((_, i) => addDays(ds, i - 6));
-  return dias.map(d => bola(feito(h.id, d), d === ds)).join('');
+  return dias.map(d => bola(feito(h.id, d), d === ds, cinza(h.id, d))).join('');
 }
 function cardHabito(h, ds) {
   const c = h.cor || corDe(h.id);
@@ -735,7 +751,7 @@ function vInicio() {
   ${tr ? `<div class="lbl">Treino de hoje</div><div class="card row" style="border-left:4px solid ${e(tr.cor || '#FF4D5E')}"><div class="sp"><b>${e(tr.nome)}</b><div class="sm mut">${e(tr.resumo || '')}</div></div>
      ${trFeito ? '<span class="chip on">Feito ✓</span>' : `<a class="btn sm" href="#/treinar/${e(tr.id)}">Treinar</a>`}</div>` : ''}
   <div class="lbl">Hábitos de hoje <a href="#/evolucao/hab">ver todos →</a></div>
-  ${habs.length ? prog(nf, habs.length) + habs.map(h => cardHabito(h, hoje)).join('') : vazio('Nenhum hábito pra hoje.', '<button class="btn sm" data-act="novoHabito">Criar hábito</button>')}
+  ${habs.length ? prog(nf, habs.length, habs.filter(h => cinza(h.id, hoje)).length) + habs.map(h => cardHabito(h, hoje)).join('') : vazio('Nenhum hábito pra hoje.', '<button class="btn sm" data-act="novoHabito">Criar hábito</button>')}
   <div class="lbl">Finanças de ${MESES[+m.slice(5) - 1]} <a href="#/financas">abrir →</a></div>
   <a href="#/financas" class="sum3" style="display:grid"><div><span>Entrou</span><b class="pos">${brl(ent)}</b></div><div><span>Saiu</span><b class="neg">${brl(sai)}</b></div><div><span>Sobrou</span><b>${brl(ent - sai)}</b></div></a>
   ${projs.length ? `<div class="lbl">Meus projetos <a href="#/evolucao">todos →</a></div><div class="chips">${projs.map(p => `<a class="chip" href="#/projeto/${e(p.id)}"><i style="background:${e(p.cor || corDe(p.id))}"></i>${e(p.emoji || '')} ${e(p.nome)}</a>`).join('')}</div>` : ''}
@@ -764,7 +780,7 @@ function abaHabitos() {
   const pausados = T('Habitos').filter(h => !(B(h.ativo) || h.ativo === ''));
   const nf = doHoje.filter(h => feito(h.id, hoje)).length;
   return `<p class="mut sm" style="margin:0 0 10px">${dataLonga(hoje)}</p>
-  ${todos.length ? prog(nf, doHoje.length) + modoBt('hab') : ''}
+  ${todos.length ? prog(nf, doHoje.length, doHoje.filter(h => cinza(h.id, hoje)).length) + modoBt('hab') : ''}
   ${doHoje.length ? `<div class="itens${quad('hab')}">${doHoje.map(h => cardHabito(h, hoje)).join('')}</div>` : (todos.length ? '' : vazio('Você ainda não tem hábitos.', '<button class="btn sm" data-act="novoHabito">Criar o primeiro</button>'))}
   ${folga.length ? `<div class="lbl">De folga hoje</div><div class="itens${quad('hab')}">${folga.map(h => cardHabito(h, hoje)).join('')}</div>` : ''}
   ${pausados.length ? `<div class="lbl">Pausados</div><div class="card list">${pausados.map(h => `<a class="li" href="#/habito/${e(h.id)}"><span>${e(h.emoji || '✨')}</span><span class="sp">${e(h.nome)}</span><span class="mut">›</span></a>`).join('')}</div>` : ''}
@@ -785,7 +801,7 @@ function vHabito(id) {
    <button class="btn sm ghost" data-act="editHabito" data-id="${e(id)}">Editar</button></div>
   <div class="stats"><div><b>${sequencia(h)}</b><span>${porSemana(h) ? 'semanas seguidas' : 'sequência atual'}</span></div><div><b>${melhorSeq(h)}</b><span>${porSemana(h) ? 'melhor em semanas' : 'melhor sequência'}</span></div><div><b>${noMes}</b><span>feitos no mês</span></div></div>
   <div class="card"><div class="mes"><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="-1">‹</button><b>${mesNome(mes)}</b><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="1">›</button></div>
-  ${calendario(mes, ds => [feito(id, ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', doDia(h, ds) ? '' : 'x'].join(' '), 'habDia', id)}
+  ${calendario(mes, ds => [feito(id, ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', doDia(h, ds) ? '' : 'x', cinza(id, ds) ? 'cz' : ''].join(' '), 'habDia', id)}
   <p class="xs mut" style="margin:12px 0 0">Esqueceu de marcar? Toque no dia que você fez. Toque de novo pra desmarcar.</p></div>
   <div class="row" style="gap:10px;margin-top:6px"><button class="btn ghost sp" data-act="pausarHabito" data-id="${e(id)}">${B(h.ativo) || h.ativo === '' ? 'Pausar hábito' : 'Reativar hábito'}</button>
   <button class="btn danger" data-act="excluirHabito" data-id="${e(id)}">Excluir</button></div></div>`;
@@ -1365,7 +1381,7 @@ function wSonho(id) {
 }
 function wHabitos() {
   const hoje = today(), habs = habitosAtivos().filter(h => doDia(h, hoje) || feito(h.id, hoje)), nf = habs.filter(h => feito(h.id, hoje)).length;
-  return `<div class="row" style="margin-bottom:8px"><b class="disp sp">Hábitos de hoje</b>${MODO ? '<span class="sync"></span>' : ''}</div>${prog(nf, habs.length)}${habs.map(h => cardHabito(h, hoje)).join('') || '<div class="empty">Nada pra hoje.</div>'}`;
+  return `<div class="row" style="margin-bottom:8px"><b class="disp sp">Hábitos de hoje</b>${MODO ? '<span class="sync"></span>' : ''}</div>${prog(nf, habs.length, habs.filter(h => cinza(h.id, hoje)).length)}${habs.map(h => cardHabito(h, hoje)).join('') || '<div class="empty">Nada pra hoje.</div>'}`;
 }
 function wSeq(id) {
   const hs = habitosAtivos(), h = hs.find(x => x.id === id) || hs[0];
@@ -1669,8 +1685,8 @@ const ACT = {
     if (!catsDe(d.tipo).includes(nome)) { const x = lerJson(cfg('imp_cats'), {}); x[d.tipo] = (x[d.tipo] || []).concat(nome); setCfg('imp_cats', JSON.stringify(x)); }
     folhaImprevisto(d.id, d.d, d.tipo, nome);
   },
-  impSalvar: d => { if (!d.v) return toast('Escolhe uma categoria'); setCfg('imp|' + d.d + '|' + d.id, JSON.stringify({ t: d.tipo, c: d.v })); fecharTudo(); render(); toast('Imprevisto registrado'); },
-  impTirar: d => { apaga('Config', { chave: 'imp|' + d.d + '|' + d.id }); fecharTudo(); render(); },
+  impSalvar: d => { if (!d.v) return toast('Escolhe uma categoria'); impApagar(d.id, d.d, d.id); setCfg('imp|' + d.d + '|' + d.id, JSON.stringify({ t: d.tipo, c: d.v })); fecharTudo(); render(); toast('Imprevisto registrado'); },
+  impTirar: d => { impApagar(d.id, d.d); fecharTudo(); render(); },
   copiarChave: () => {
     const c = conn(), chave = `melhordesi://conectar?u=${encodeURIComponent(c.url || '')}&k=${encodeURIComponent(c.k || '')}`;
     navigator.clipboard.writeText(chave).then(() => toast('Chave copiada. Cole no app de widgets.'), () => toast('Não deu pra copiar.'));
