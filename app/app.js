@@ -1229,20 +1229,21 @@ function vEvolucao(aba) {
   const tabs = `<div class="tabs">${[['proj', 'Projetos'], ['meta', 'Metas'], ['hab', 'Hábitos']].map(([id, n]) => `<a href="#/evolucao/${id}" class="${aba === id ? 'on' : ''}">${n}</a>`).join('')}</div>`;
   if (aba === 'hab') return topo('Evolução') + tabs + abaHabitos();
   const tipo = aba === 'meta' ? 'meta' : 'projeto', f = ST.projFiltro;
-  const ps = projetosVivos().filter(p => (p.tipo || 'projeto') === tipo && (f === 'todos' || statusDe(p) === f));
+  const ps = projetosVivos().filter(p => (p.tipo || 'projeto') === tipo && (tipo === 'meta' || f === 'todos' || statusDe(p) === f));
   const lix = T('Projetos').filter(p => p.excluido_em).length;
   const novo = `<button class="btn sm" data-act="novoProjeto" data-v="${tipo}">Criar ${tipo === 'meta' ? 'meta' : 'projeto'}</button>`;
   return topo('Evolução') + tabs + `<p class="mut sm" style="margin:0 0 10px">${TIPOS[tipo][2]}</p>${tipo === 'projeto' ? botaoSugeridos() : ''}
-  <div class="chips" style="margin-bottom:14px">${['todos', ...Object.keys(STATUS)].map(s => `<button class="chip ${f === s ? 'on' : ''}" data-act="projFiltro" data-v="${s}">${s === 'todos' ? 'Todos' : STATUS[s]}</button>`).join('')}</div>
+  <div class="chips" style="margin-bottom:14px;${tipo === 'meta' ? 'display:none' : ''}">${['todos', ...Object.keys(STATUS)].map(s => `<button class="chip ${f === s ? 'on' : ''}" data-act="projFiltro" data-v="${s}">${s === 'todos' ? 'Todos' : STATUS[s]}</button>`).join('')}</div>
   ${ps.length ? modoBt(tipo === 'meta' ? 'meta' : 'proj') : ''}
-  ${ps.length ? modoDe(tipo === 'meta' ? 'meta' : 'proj') === 'lista' ? `<div class="card list">${ps.map(p => `<a class="li" href="#/projeto/${e(p.id)}"><i class="pponto" style="background:${e(p.cor || corDe(p.id))}"></i><span class="sp">${e(p.nome)}</span><span class="mut">›</span></a>`).join('')}</div>` : `<div class="pgrid">${ps.map(p => `<a class="pcard" href="#/projeto/${e(p.id)}">${cfg('fundo|' + p.id) ? `<div class="cap" ${fundoAttr(p.id, p.cor || corDe(p.id))}></div>` : p.capa_url && p.icone !== 'capa' ? `<div class="cap" data-img="${e(p.capa_url)}"></div>` : ''}
-    ${tileProjeto(p)}<b>${e(p.nome)}</b><span class="badge ${statusDe(p)}">${STATUS[statusDe(p)]}</span></a>`).join('')}</div>` : vazio(tipo === 'meta' ? 'Nenhuma meta aqui.' : 'Nenhum projeto aqui.', novo)}
+  ${ps.length ? modoDe(tipo === 'meta' ? 'meta' : 'proj') === 'lista' ? `<div class="card list">${ps.map(p => `<a class="li" href="#/projeto/${e(p.id)}"><i class="pponto" style="background:${e(p.cor || corDe(p.id))}"></i><span class="sp">${e(p.nome)}${tipo === 'meta' ? metaBarra(metaDe(p), p.cor || corDe(p.id)) : ''}</span><span class="mut">›</span></a>`).join('')}</div>` : `<div class="pgrid">${ps.map(p => `<a class="pcard" href="#/projeto/${e(p.id)}">${cfg('fundo|' + p.id) ? `<div class="cap" ${fundoAttr(p.id, p.cor || corDe(p.id))}></div>` : p.capa_url && p.icone !== 'capa' ? `<div class="cap" data-img="${e(p.capa_url)}"></div>` : ''}
+    ${tileProjeto(p)}<b>${e(p.nome)}</b>${tipo === 'meta' ? metaBarra(metaDe(p), p.cor || corDe(p.id)) : `<span class="badge ${statusDe(p)}">${STATUS[statusDe(p)]}</span>`}</a>`).join('')}</div>` : vazio(tipo === 'meta' ? 'Nenhuma meta aqui.' : 'Nenhum projeto aqui.', novo)}
   <div style="text-align:center;margin-top:18px"><a class="sm mut" href="#/lixeira">🗑 Lixeira${lix ? ` (${lix})` : ''}</a></div>
   <button class="fab" data-act="novoProjeto" data-v="${tipo}" aria-label="Criar">+</button>`;
 }
 function vProjeto(id) {
   const p = T('Projetos').find(x => x.id === id);
   if (!p) return topo('Projeto', { voltar: true }) + vazio('Projeto não encontrado.');
+  if (p.tipo === 'meta') return vMeta(p);
   const c = p.cor || corDe(p.id);
   const mod = modeloDe(p.modelo), ehSugerido = (meuCaveira() || {}).id === id;
   const itens = T('Projetos_Itens').filter(i => i.projeto_id === id).sort((a, b) => num(a.ordem) - num(b.ordem));
@@ -1684,6 +1685,7 @@ function popRevisao() {
   <button class="btn full" data-act="fechar">Entendi</button></div>`);
 }
 function folhaProjeto(p, tipo) {
+  if ((p ? p.tipo : tipo) === 'meta') return folhaMeta(p);
   const novo = !p;
   p = p || { cor: VIVID[projetosVivos().length % 8], emoji: tipo === 'meta' ? '🎯' : '🔥', icone: 'emoji', modelo: 'desafio', status: 'ativo', tipo: tipo === 'meta' ? 'meta' : 'projeto' };
   const ehMeta = (p.tipo || 'projeto') === 'meta';
@@ -2152,7 +2154,7 @@ const ON = {
   }
 };
 
-Object.assign(ACT, EST_ACT, LEMBRETE_ACT, PROJETO_ACT, PILAR_ACT, AGENDA_ACT);
+Object.assign(ACT, EST_ACT, LEMBRETE_ACT, PROJETO_ACT, METAS_ACT, PILAR_ACT, AGENDA_ACT);
 Object.assign(ON, LEMBRETE_ON, PROJETO_ON);
 
 // toque no aviso de erro: mostra o motivo e tenta de novo

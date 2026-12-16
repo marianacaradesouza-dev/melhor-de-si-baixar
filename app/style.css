@@ -710,3 +710,8 @@ button.pil-liga{width:100%;background:none;border:0;color:inherit;font:inherit;t
 .rdesc[hidden],form[data-rot] [hidden]{display:none}
 .rmais{margin-top:16px}
 .rmais summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
+
+/* constância da meta */
+.mtcons{display:flex;gap:6px;flex-wrap:wrap}
+.mtcons i{width:18px;height:18px;border-radius:50%;border:2px solid var(--c)}
+.mtcons i.ok{background:var(--c)}
