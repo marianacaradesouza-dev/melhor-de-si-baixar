@@ -24,8 +24,9 @@ function rotDeHabitos() {
 const rotItens = () => rotGuardados().concat(rotDeHabitos()).sort((a, b) => a.h.localeCompare(b.h) || a.n.localeCompare(b.n));
 const rotBloco = i => i.auto ? i.p : periodoDe(i.h);
 const rotItem = id => rotItens().find(i => i.id === id);
-/* contagem de dias: i.c = {t:'r' (faltam) | 'c' (dia N), i: início (só crescente), f: data final} */
-const rotNaData = (i, ds) => !i.c || (ds <= i.c.f && (i.c.t !== 'c' || ds >= i.c.i));
+/* contagem de dias: i.c = {t:'r' (faltam) | 'c' (dia N), i: início, f: data final} */
+// evento (i.dt) vale só na data dele
+const rotNaData = (i, ds) => i.dt ? ds === i.dt : !i.c || (ds <= i.c.f && (!i.c.i || ds >= i.c.i));
 const rotDiasEntre = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 function rotNome(i, ds) {
   if (!i.c || !rotNaData(i, ds)) return i.n;
@@ -49,7 +50,7 @@ const rotDataDe = dia => semanaDe(today()).find(d => DOW[parse(d).getDay()] === 
 
 function linhaRotina(i, ds) {
   const ok = rotFeito(i, ds), hoje = today(), imp = imprevisto(i.id, ds), h = rotHabito(i);
-  const sub = imp ? `<span class="rimp">! ${e(imp.c)}</span>` : i.auto ? '↔ hábito' : h ? '↔ ligado ao hábito' : '';
+  const sub = [i.fim ? 'até ' + e(i.fim) : '', imp ? `<span class="rimp">! ${e(imp.c)}</span>` : i.auto ? '↔ hábito' : h ? '↔ ligado ao hábito' : ''].filter(Boolean).join(' · ');
   return `<div class="li rli ${ok ? 'feito' : ''}">
     <button class="rtx" data-act="rotEditar" data-id="${e(i.id)}"><b>${e(i.h)}</b><span><span class="rn">${e(rotNome(i, ds))}</span>${sub ? `<small>${sub}</small>` : ''}</span></button>
     ${ds > hoje ? '' : `${ok ? '' : `<button class="impb rimpb ${imp ? 'on' : ''}" data-act="impAbrir" data-id="${e(i.id)}" data-d="${ds}" aria-label="Registrar imprevisto"><i>!</i></button>`}
@@ -64,6 +65,7 @@ function abaRotina() {
   const blocos = ROT_BLOCOS.map(([n, a]) => { const x = lista.filter(i => rotBloco(i) === a); return x.length ? `<div class="lbl">${n}</div><div class="card list${quad('rot')}">${x.map(i => linhaRotina(i, ds)).join('')}</div>` : ''; }).join('');
   return chips + barra + (lista.length ? modoBt('rot') + blocos : vazio(todos.length ? 'Nada na rotina nesse dia.' : 'Monte sua rotina: o que você faz e a que horas.'))
     + `<button class="btn ghost full" data-act="rotNovo">+ Adicionar na rotina</button>
+    ${rotProximos(todos)}
     ${agendaSecao(ds)}
     <div class="lbl">Avisos no celular</div><div class="card">
     <label class="row" style="justify-content:space-between"><span>Pop-up no horário de cada item</span><input type="checkbox" ${c.avisar ? 'checked' : ''} data-on="rotCfg" data-f="avisar"></label>
@@ -71,52 +73,111 @@ function abaRotina() {
     <div class="grid2 ckh" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px">${CK_PERIODOS.map(([k, n]) => `<div><label class="f">${n}</label><input type="time" value="${e(c[k])}" data-on="rotCfg" data-f="${k}"></div>`).join('')}</div>
     <p class="xs mut" style="margin:10px 0 0">Os pop-ups chegam pelo próprio app, no celular.</p></div><div style="height:16px"></div>`;
 }
+// eventos depois desta semana não têm dia nos botões de cima: ficam listados aqui
+function rotProximos(todos) {
+  const fim = semanaDe(today()).slice(-1)[0];
+  const l = todos.filter(i => i.dt && i.dt > fim).sort((a, b) => (a.dt + a.h).localeCompare(b.dt + b.h));
+  return l.length ? `<div class="lbl">Próximos eventos</div><div class="card list">${l.map(i => `<div class="li rli"><button class="rtx" data-act="rotEditar" data-id="${e(i.id)}"><b>${dm(i.dt)}</b><span><span class="rn">${e(i.n)}</span><small>${e(i.h)}${i.fim ? ' até ' + e(i.fim) : ''}</small></span></button></div>`).join('')}</div>` : '';
+}
+const ROT_TIPOS = [['e', 'Evento', 'Marcados na agenda'], ['c', 'Contagem', 'Faltam X dias'], ['r', 'Rotina', 'Dia a dia']];
+const ROT_UTEIS = ['seg', 'ter', 'qua', 'qui', 'sex'];
+const rotRepDe = d => !d || !d.length || d.length === 7 ? 'todo' : d.length === 5 && ROT_UTEIS.every(x => d.includes(x)) ? 'uteis' : 'escolher';
 function folhaRotina(i, noPilar) {
   const x = i || { h: '', n: '', d: [], hab: '' };
-  const dias = x.d && x.d.length ? x.d : ROT_SEM.map(([d]) => d), ct = (x.c && x.c.t) || '';
+  const tipo = x.dt ? 'e' : x.c ? 'c' : 'r', ct = (x.c && x.c.t) || 'r', rep = rotRepDe(x.d);
+  const dias = x.d && x.d.length ? x.d : ROT_SEM.map(([d]) => d);
   const pilar = noPilar || pilarDoItem(x, pilarIds());
+  const dsDia = rotDataDe(ST.rotDia || DOW[parse(today()).getDay()]), dtPadrao = dsDia > today() ? dsDia : today();
+  const botoes = (act, lista, atual, classe) => `<div class="rseg ${classe || ''}">${lista.map(([v, n, desc]) => `<button type="button" class="chip ${v === atual ? 'on' : ''}" data-act="${act}" data-v="${v}">${n}${desc ? `<small>${desc}</small>` : ''}</button>`).join('')}</div>`;
+  const so = (tipos, html) => `<div data-so="${tipos}" ${tipos.includes(tipo) ? '' : 'hidden'}>${html}</div>`;
   folha(`<h2>${i ? 'Editar item' : 'Novo na rotina'}</h2>
-  <form onsubmit="return false">
-  <label class="f">O que é</label><input name="n" maxlength="40" value="${e(x.n)}" placeholder="Ex.: Faltam X dias pro fim do ano">
-  <label class="f">Horário da notificação</label><input type="time" name="h" value="${e(x.h)}">
-  <label class="f">Dias</label><div class="chips">${ROT_SEM.map(([d, n]) => `<button type="button" class="chip big-chip ${dias.includes(d) ? 'on' : ''}" data-act="rotPickDia" data-v="${d}">${n}</button>`).join('')}</div>
-  <label class="f">Contagem de dias (o X do nome vira o número)</label>
-  <select name="ct" onchange="this.form.querySelector('.rct').hidden=!this.value;this.form.querySelector('.rci').hidden=this.value!=='c'"><option value="">Sem contagem</option><option value="r" ${ct === 'r' ? 'selected' : ''}>Regressiva: quantos faltam</option><option value="c" ${ct === 'c' ? 'selected' : ''}>Crescente: em que dia está</option></select>
-  <div class="rct" ${ct ? '' : 'hidden'}><div class="rci" ${ct === 'c' ? '' : 'hidden'}><label class="f">Começa em (dia 1)</label><input type="date" name="ci" value="${e((x.c && x.c.i) || today())}"></div>
-  <label class="f">Data final</label><input type="date" name="cf" value="${e((x.c && x.c.f) || today().slice(0, 4) + '-12-31')}"></div>
-  <label class="f">Ligar a um hábito (marca os dois juntos)</label><select name="hab"><option value="">Nenhum</option>${habitosAtivos().map(h => `<option value="${e(h.id)}" ${x.hab === h.id ? 'selected' : ''}>${e(h.emoji || '')} ${e(h.nome)}</option>`).join('')}</select>
-  ${meuCaveira() ? `<label class="f">Pilar (Modo caveira)</label>${picks('pilar', [['', 'Nenhum'], ...pilarChips()], pilar)}` : ''}
+  <form onsubmit="return false" data-rot>
+  <label class="f">Tipo</label><input type="hidden" name="tipo" value="${tipo}">${botoes('rotTipo', ROT_TIPOS, tipo, 'rtipos')}
+  <label class="f">Nome</label><input name="n" maxlength="40" value="${e(x.n)}" placeholder="${tipo === 'c' ? 'Ex.: Faltam X dias pro fim do ano' : tipo === 'e' ? 'Ex.: Dentista' : 'Ex.: Arrumar a cama'}">
+  ${so('r', `<label class="f">Escolher hábito (opcional)</label><select name="hab" data-on="rotHab"><option value="">Nenhum</option>${habitosAtivos().map(h => `<option value="${e(h.id)}" ${x.hab === h.id ? 'selected' : ''}>${e(h.emoji || '')} ${e(h.nome)}</option>`).join('')}</select>`)}
+  ${so('c', `<label class="f">Contar (o X do nome vira o número)</label><input type="hidden" name="ct" value="${ct}">${botoes('rotCont', [['r', 'Quantos faltam'], ['c', 'Em que dia está']], ct)}
+    <div class="rci" ${ct === 'c' ? '' : 'hidden'}><label class="f">Começa em (dia 1)</label><input type="date" name="ci" value="${e((x.c && x.c.i) || today())}"></div>
+    <label class="f">Data final</label><input type="date" name="cf" value="${e((x.c && x.c.f) || today().slice(0, 4) + '-12-31')}">`)}
+  ${so('e', `<label class="f">Data</label><input type="date" name="dt" value="${e(x.dt || dtPadrao)}">`)}
+  <div class="grid2"><div><label class="f">Início</label><input type="time" name="h" value="${e(x.h)}"></div><div><label class="f">Fim</label><input type="time" name="fim" value="${e(x.fim || '')}"></div></div>
+  ${so('rc', `<label class="f">Repetir</label><input type="hidden" name="rep" value="${rep}">${botoes('rotRep', [['todo', 'Todo dia'], ['uteis', 'Seg a sex'], ['escolher', 'Escolher']], rep)}
+    <div class="chips rdesc" ${rep === 'escolher' ? '' : 'hidden'}>${ROT_SEM.map(([d, n]) => `<button type="button" class="chip big-chip ${dias.includes(d) ? 'on' : ''}" data-act="rotPickDia" data-v="${d}">${n}</button>`).join('')}</div>`)}
+  ${meuCaveira() ? `<details class="rmais" ${x.pilar ? 'open' : ''}><summary>Mais opções</summary><label class="f">Pilar (Modo caveira)</label>${picks('pilar', [['', 'Nenhum'], ...pilarChips()], pilar)}</details>` : ''}
   </form><div style="height:16px"></div><button class="btn full" data-act="rotSalvar" data-id="${e(x.id || '')}">Salvar</button>
   ${i ? `<div style="height:8px"></div><button class="btn danger full" data-act="rotTirar" data-id="${e(x.id)}">Tirar da rotina</button>` : ''}`);
 }
+// marca o botão tocado e guarda a escolha no campo escondido
+function rotEscolher(el, campo) {
+  const f = el.closest('form'); f.elements[campo].value = el.dataset.v;
+  el.parentElement.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el));
+  return f;
+}
+function rotMostrarTipo(f, tipo) {
+  f.querySelectorAll('[data-so]').forEach(el => { el.hidden = !el.dataset.so.includes(tipo); });
+  f.elements.n.placeholder = tipo === 'c' ? 'Ex.: Faltam X dias pro fim do ano' : tipo === 'e' ? 'Ex.: Dentista' : 'Ex.: Arrumar a cama';
+}
+// escreveu "Faltam X dias": vira contagem sozinho
+document.addEventListener('input', ev => {
+  const f = ev.target.form;
+  if (!f || !f.hasAttribute('data-rot') || ev.target.name !== 'n' || f.elements.tipo.value !== 'r' || !/\bX dias?\b/i.test(ev.target.value)) return;
+  rotEscolher(f.querySelector('[data-act=rotTipo][data-v=c]'), 'tipo'); rotMostrarTipo(f, 'c');
+});
 const ROTINA_ACT = {
   rotDia: d => { ST.rotDia = d.v; render(); },
   rotNovo: () => folhaRotina(),
   rotEditar: d => { const i = rotItem(d.id); if (i && i.auto) folhaHabito(rotHabito(i)); else folhaRotina(i); },
   rotPickDia: (d, el) => el.classList.toggle('on'),
+  rotTipo: (d, el) => rotMostrarTipo(rotEscolher(el, 'tipo'), d.v),
+  rotCont: (d, el) => { rotEscolher(el, 'ct').querySelector('.rci').hidden = d.v !== 'c'; },
+  rotRep: (d, el) => { rotEscolher(el, 'rep').querySelector('.rdesc').hidden = d.v !== 'escolher'; },
   rotCheck: d => { const i = rotItem(d.id); if (!i) return; rotMarcar(i, d.d, !rotFeito(i, d.d)); render(); },
   rotSalvar: d => {
-    const f = formDados(), n = f.n.trim();
-    if (!f.h) return toast('Escolhe o horário');
-    if (!n) return toast('Escreve o que é');
-    const dias = $$('.sheet [data-act=rotPickDia].on').map(el => el.dataset.v);
-    if (!dias.length) return toast('Escolhe pelo menos um dia');
-    const v = { h: f.h, n, d: dias.length === 7 ? [] : dias, hab: f.hab };
+    const f = formDados(), n = f.n.trim(), tipo = f.tipo;
+    if (!n) return toast('Escreve o nome');
+    if (!f.h) return toast('Escolhe o horário de início');
+    if (f.fim && f.fim <= f.h) return toast('O fim precisa ser depois do início');
     const antes = d.id ? lerJson(cfg('rot|' + d.id), {}) : { desde: today() };
+    let dias = [];
+    if (tipo !== 'e') {
+      dias = f.rep === 'uteis' ? ROT_UTEIS : f.rep === 'escolher' ? $$('.sheet [data-act=rotPickDia].on').map(el => el.dataset.v) : [];
+      if (f.rep === 'escolher' && !dias.length) return toast('Escolhe pelo menos um dia');
+    }
+    const v = { h: f.h, n, d: dias.length === 7 ? [] : dias, hab: tipo === 'r' ? f.hab : tipo === 'c' ? antes.hab || '' : '' };
+    if (f.fim) v.fim = f.fim;
     if (antes.desde) v.desde = antes.desde;
     const pilar = f.pilar !== undefined ? f.pilar : antes.pilar;
     if (pilar !== undefined) v.pilar = pilar;
-    if (f.ct) {
+    if (tipo === 'e') {
+      if (!f.dt) return toast('Escolhe a data');
+      if (f.dt < today() && f.dt !== antes.dt) return toast('Essa data já passou');
+      v.dt = f.dt;
+    }
+    if (tipo === 'c') {
+      const ini = f.ct === 'c' ? f.ci || today() : (antes.c && antes.c.i) || today();
       if (!f.cf) return toast('Escolhe a data final');
-      if (f.cf < (f.ct === 'c' ? f.ci || today() : today())) return toast('A data final já passou');
-      v.c = f.ct === 'c' ? { t: 'c', i: f.ci || today(), f: f.cf } : { t: 'r', f: f.cf };
+      if (f.cf < ini) return toast('A data final já passou');
+      v.c = { t: f.ct, i: ini, f: f.cf };
     }
     setCfg('rot|' + (d.id || uid('rt')), JSON.stringify(v));
     fecharTudo(); render(); toast('Rotina salva');
   },
   rotTirar: d => { apaga('Config', { chave: 'rot|' + d.id }); fecharTudo(); render(); }
 };
-const ROTINA_ON = { rotCfg: (d, el) => { const c = rotCfg(); c[d.f] = el.type === 'checkbox' ? el.checked : (el.value || c[d.f]); setCfg('rot_cfg', JSON.stringify(c)); } };
+const ROTINA_ON = {
+  // escolheu um hábito: o nome, o horário e os dias vêm dele
+  rotHab: (d, el) => {
+    const h = T('Habitos').find(x => x.id === el.value), f = el.form; if (!h) return;
+    f.elements.n.value = String(h.nome).slice(0, 40);
+    if (h.horario) f.elements.h.value = h.horario;
+    if (h.frequencia === 'semana') {
+      const dias = String(h.dias_semana || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (dias.length) {
+        rotEscolher(f.querySelector('[data-act=rotRep][data-v=escolher]'), 'rep'); f.querySelector('.rdesc').hidden = false;
+        f.querySelectorAll('[data-act=rotPickDia]').forEach(b => b.classList.toggle('on', dias.includes(b.dataset.v)));
+      }
+    }
+  },
+  rotCfg: (d, el) => { const c = rotCfg(); c[d.f] = el.type === 'checkbox' ? el.checked : (el.value || c[d.f]); setCfg('rot_cfg', JSON.stringify(c)); } };
 
 /* ---------- análise ---------- */
 function ckRespostas(dias) {

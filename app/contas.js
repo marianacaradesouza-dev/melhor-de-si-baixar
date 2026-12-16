@@ -71,7 +71,7 @@ const CONTAS = (() => {
   const guardar = c => localStorage.setItem(CONTA_LS, JSON.stringify(c));
   let tela = 'oi', erro = '', ocupada = false, admin = null, ultimoEmail = '', chaveDev = '', pixAdmin = null, recebido = [], abaUsu = 'contas';
   // o que o servidor diz sobre o plano (servidor antigo não manda acessoAte nem plano)
-  const doPlano = j => ({ pagoAte: j.pagoAte, acessoAte: j.acessoAte || j.pagoAte, plano: j.plano || null, conferir: j.conferir || 0 });
+  const doPlano = j => ({ pagoAte: j.pagoAte, acessoAte: j.acessoAte || j.pagoAte, plano: j.plano || null, conferir: j.conferir || 0, caveira: j.caveira === false ? false : true });
 
   /* ---------- embaralhar ---------- */
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -314,9 +314,13 @@ const CONTAS = (() => {
     const br = d => d ? d.split('-').reverse().join('/') : 'nunca';
     const velhas = admin.filter(u => u.faxina).length, n = admin.filter(u => marcadas.has(u.id)).length, pagas = admin.filter(u => u.ativa && !conferindo(u)).length;
     const informou = admin.filter(u => u.informou).sort((a, b) => a.informou.localeCompare(b.informou));
-    const abas = pixAdmin ? `<div class="tabs"><a href="#" class="${abaUsu === 'contas' ? 'on' : ''}" data-act="ctAba" data-v="contas">Contas</a><a href="#" class="${abaUsu === 'informou' ? 'on' : ''}" data-act="ctAba" data-v="informou">Informou pagamento${informou.length ? ` (${informou.length})` : ''}</a></div>` : '';
+    const abas = `<div class="tabs"><a href="#" class="${abaUsu === 'contas' ? 'on' : ''}" data-act="ctAba" data-v="contas">Contas</a>${pixAdmin ? `<a href="#" class="${abaUsu === 'informou' ? 'on' : ''}" data-act="ctAba" data-v="informou">Informou pagamento${informou.length ? ` (${informou.length})` : ''}</a>` : ''}<a href="#" class="${abaUsu === 'acesso' ? 'on' : ''}" data-act="ctAba" data-v="acesso">Acesso</a></div>`;
     if (pixAdmin && abaUsu === 'informou') return topo('Usuários', { voltar: true }) + abas + (informou.map(cartaoInformou).join('') || '<div class="card empty">Ninguém informou pagamento.</div>')
       + '<p class="mut sm">Confira sempre no extrato do banco. Comprovante pode ser falsificado.</p>';
+    if (abaUsu === 'acesso') return topo('Usuários', { voltar: true }) + abas + '<p class="mut sm">Escolha quem tem acesso ao Modo caveira.</p>'
+      + admin.slice().sort((a, b) => Number(a.num || 0) - Number(b.num || 0) || a.email.localeCompare(b.email)).map(u => `<div class="card usu"><div class="row">${numDe(u)}<b class="sp usu-email">${e(u.email)}</b></div>
+        <div class="row" style="margin-top:10px"><label class="sp">Modo caveira</label><button class="btn sm ${u.caveira !== false ? '' : 'ghost'}" data-act="ctAcesso" data-id="${e(u.id)}" data-v="${u.caveira !== false ? '0' : '1'}" aria-pressed="${u.caveira !== false}">${u.caveira !== false ? 'Liberado' : 'Bloqueado'}</button></div></div>`).join('')
+      + (admin.length ? '' : '<div class="card empty">Ninguém se cadastrou ainda.</div>');
     return topo('Usuários', { voltar: true }) + abas + (pixAdmin && !pixAdmin.pix ? formPix() : '') + `<p class="mut sm">${plural(admin.length, 'conta', 'contas')} · ${pagas} em dia</p>`
       + admin.slice().sort((a, b) => Number(a.num || 0) - Number(b.num || 0) || a.ativa - b.ativa || a.email.localeCompare(b.email)).map(u => `<div class="card usu"><div class="row"><button class="marca" data-act="ctMarcar" data-id="${e(u.id)}" aria-pressed="${marcadas.has(u.id)}" aria-label="Selecionar">${marcadas.has(u.id) ? '✓' : ''}</button>${numDe(u)}<b class="sp usu-email">${e(u.email)}</b>${u.valor ? `<span class="usu-valor">${reaisDe(u.valor)}</span>` : ''}</div>
         <div class="xs mut" style="margin-top:6px"><span class="badge ${u.ativa ? 'ativo' : 'pausado'}">${!u.ativa ? 'Bloqueada' : conferindo(u) ? 'Conferindo' : 'Em dia'}</span> Pago até: ${br(u.pagoAte)}${u.faxina ? ' · <b>parada há 1 ano</b>' : ''}${linkFalar(u)}</div>
@@ -485,6 +489,7 @@ const CONTAS = (() => {
     ctChave: () => { const v = $('#fAdmin').chave.value.trim(); if (!v) return; localStorage.setItem('msw_admin', v); erro = ''; admin = null; render(); },
     ctMes: d => { const u = admin.find(x => x.id === d.id), ate = maisUmMes(u.pagoAte); if (!confirm(`${u.email}: liberar até ${ate.split('-').reverse().join('/')}?`)) return; return fazer(async () => { await api('pago', { registrar: true, chave: chaveAdmin(), id: d.id, pagoAte: ate }); admin = null; await sync(); }); },
     ctCortar: d => { if (!confirm('Bloquear essa conta agora?')) return; return fazer(async () => { await api('pago', { chave: chaveAdmin(), id: d.id, pagoAte: addDays(today(), -1) }); admin = null; await sync(); }); },
+    ctAcesso: d => fazer(async () => { await api('acesso', { chave: chaveAdmin(), id: d.id, campo: 'caveira', valor: d.v === '1' }); admin = null; await sync(); }),
     ctImportar: () => receber($('#cImp').value),
     ctImpIr: () => trazer(),
     ctImpSubir: () => subir(),
@@ -520,13 +525,15 @@ const CONTAS = (() => {
     telaDados();
     mostrar(0, 'Trazer os dados do app antigo pra esta conta?<br>O que for repetido é substituído.', [['ctImpIr', 'Trazer meus dados'], ['ctImpFechar', 'Agora não']], 'perguntar');
   }
-  function telaDados() {
-    if (!$('.imp')) {
-      const el = document.createElement('div'); el.className = 'imp';
+  function telaDados(titulo = 'Seus dados') {
+    let el = $('.imp');
+    if (!el) {
+      el = document.createElement('div'); el.className = 'imp';
       el.innerHTML = `<div class="imp-caixa"><svg class="imp-eng" viewBox="-50 -50 100 100" fill="none" stroke="currentColor"><circle r="34" stroke-width="14" stroke-dasharray="13.35 13.35"/><circle r="24" stroke-width="12"/></svg>
-        <h2 class="disp">Seus dados</h2><div class="imp-barra"><i></i></div><p class="imp-txt"></p><div class="imp-botoes"></div></div>`;
+        <h2 class="disp"></h2><div class="imp-barra"><i></i></div><p class="imp-txt"></p><div class="imp-botoes"></div></div>`;
       document.body.appendChild(el);
     }
+    el.querySelector('.disp').textContent = titulo;
   }
   function mostrar(pct, texto, botoes = [], estado = '') {
     const el = $('.imp'); if (!el) return;
@@ -636,6 +643,11 @@ const CONTAS = (() => {
     paraNativo: () => { const c = ler(); return { url: CONTAS_URL, email: c.email, ficha: c.ficha, chave: c.chave, versao: c.versao }; },
     ativo: () => !!CONTAS_URL,
     conferir: () => (ler() || {}).conferir || 0,
+    // a desenvolvedora pode bloquear o Modo caveira por usuário na aba Acesso; sem conta vinculada (CONTAS_URL vazio) ninguém é bloqueado
+    temCaveira: () => !CONTAS_URL || (ler() || {}).caveira !== false,
+    // engrenagem animada do app nativo: usada pelo lado Java ao procurar/baixar uma atualização
+    mostrarAtualizacao: (pct, texto, estado) => { telaDados('Atualização do app'); mostrar(pct, texto, [], estado || ''); },
+    fecharAtualizacao: () => { const el = $('.imp'); if (el) el.remove(); },
     // entrou em Usuários de novo: busca quem informou pagamento desde a última vez
     recarregarUsuarios: () => { erro = ''; if (admin) carregarUsuarios(); },
     ehDev: () => !CONTAS_URL || !!chaveAdmin(),

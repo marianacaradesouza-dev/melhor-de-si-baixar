@@ -701,3 +701,12 @@ button.pil-liga{width:100%;background:none;border:0;color:inherit;font:inherit;t
 .hist tr:last-child td{border-bottom:0}
 .hist-d{margin-top:10px}
 .hist-d summary{cursor:pointer;font-size:13px;color:var(--mut)}
+/* formulário da rotina: tipo, contagem e repetição */
+.rseg{display:flex;gap:6px}
+.rseg .chip{flex:1;min-width:0;justify-content:center;min-height:40px;padding:7px 4px;text-align:center}
+.rtipos .chip{flex-direction:column;gap:2px;border-radius:14px}
+.rtipos small{font-size:11px;line-height:1.25;opacity:.8}
+.rdesc{margin-top:8px}
+.rdesc[hidden],form[data-rot] [hidden]{display:none}
+.rmais{margin-top:16px}
+.rmais summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}

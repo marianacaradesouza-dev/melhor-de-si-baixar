@@ -101,7 +101,7 @@ function folhaLink(pid, it) {
 const CAVEIRA = { nome: 'Modo caveira', emoji: '💀', cor: '#FF4D5E', desc: 'Meu compromisso de disciplina', tarefas: [] };
 // o molde que a desenvolvedora publicar substitui o de fábrica
 const caveiraMolde = () => Object.assign({}, CAVEIRA, lerJson(localStorage.getItem('msw_molde') || '', {}));
-const meuCaveira = () => projetosVivos().find(p => cfg('sugerido|caveira') === p.id) || projetosVivos().find(p => /^modo caveira$/i.test(String(p.nome || '').trim()));
+const meuCaveira = () => CONTAS.temCaveira() && (projetosVivos().find(p => cfg('sugerido|caveira') === p.id) || projetosVivos().find(p => /^modo caveira$/i.test(String(p.nome || '').trim())));
 const diasFeitos = id => new Set(T('Projetos_Checks').filter(c => c.projeto_id === id && c.item === 'dia' && B(c.feito)).map(c => String(c.data)));
 function seqAtual(id) { const f = diasFeitos(id), hoje = today(); let n = 0, d = f.has(hoje) ? hoje : addDays(hoje, -1); while (f.has(d) && n < 2000) { n++; d = addDays(d, -1); } return n; }
 function maiorSeq(id) {
