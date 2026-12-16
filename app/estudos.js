@@ -331,7 +331,7 @@ function blocoIcone() {
   const livre = cursoCompleto() || soDev(), a = iconeAtual();
   const op = (v, img, nome, sub) => `<button type="button" class="est-icone ${a === v ? 'on' : ''}" data-act="estIcone" data-v="${v}">${img}<span><b>${nome}</b><small>${sub}</small></span></button>`;
   return `<div class="lbl">Ícone do app</div>
-    ${op('', '<img src="icon-192.png" alt="">', 'Caveira de Ouro', 'O ícone do app')}
+    ${op('', '<img src="icon-192.png" alt="">', 'Caveira vermelha', 'O ícone do app')}
     ${op('classica', '<img src="icon-classica-192.png" alt="">', 'Caveira clássica', 'A primeira de todas')}
     ${livre ? op('up', '<img src="icon-up-192.png" alt="">', 'Up secreto', 'Desbloqueado no curso') : op('trancado', `<i>${svgCadeado}</i>`, 'Ícone secreto', 'Conclua o curso de Investimentos')}
     ${psCompleto() || soDev() ? op('enf', '<img src="icon-enf-192.png" alt="">', 'Enfermeira', 'Primeiros Socorros') : op('trancado', `<i>${svgCadeado}</i>`, 'Caveira enfermeira', 'Conclua Primeiros Socorros')}
