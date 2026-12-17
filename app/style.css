@@ -715,3 +715,15 @@ button.pil-liga{width:100%;background:none;border:0;color:inherit;font:inherit;t
 .mtcons{display:flex;gap:6px;flex-wrap:wrap}
 .mtcons i{width:18px;height:18px;border-radius:50%;border:2px solid var(--c)}
 .mtcons i.ok{background:var(--c)}
+
+/* biblioteca de exercícios e caveira */
+.cv{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#861428;flex:none;overflow:hidden}
+.cv.parada{filter:saturate(.55) brightness(.75)}
+.cv-grande{display:block;margin:0 auto;width:100%;max-width:230px;aspect-ratio:431/391;border-radius:20px;background:#861428;overflow:hidden;flex:none}
+.cv-grande.parada{filter:saturate(.55) brightness(.75)}
+.bib{display:flex;width:100%;align-items:center;gap:12px;padding:9px 0;text-align:left;border-bottom:1px solid var(--line)}
+.bib .sp{min-width:0}.bib b{display:block;font-size:15px}.bib small{color:var(--mut);font-size:12.5px}
+.bib i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none}
+.bib.on i{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 4px #140F11}
+.bib-pe{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));padding:10px 0}
+.bib-pe .btn:disabled{display:none}

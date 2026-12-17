@@ -37,12 +37,10 @@ const PALETAS = {
   oliva: ['Oliva', '#0D0F0A', '#6B7A2E', '#E3D9B5'],
   rosa: ['Rosé', '#120A0E', '#C2417A', '#F3D1DC']
 };
-const FUNDOS_PRONTOS = [
-  { id: 'estrelas', nome: 'Estrelas', valor: 'estrelas' },
-  { id: 'liso', nome: 'Escuro liso', valor: '#0E0E10' },
-  { id: 'aurora', nome: 'Aurora', valor: 'linear-gradient(160deg,#0B0B14,#13233A,#1F4A4A,#3B2A5C)' },
-  { id: 'sol', nome: 'Pôr do sol', valor: 'linear-gradient(180deg,#1A1030,#4A1F3D,#B4462A)' }
-];
+const FOTOS = [['foto-amazonia', 'Amazônia', 'Mata'], ['foto-rio', 'Rio na mata', 'Mata'], ['foto-estrada', 'Estrada', 'Mata'], ['foto-palmeira', 'Palmeira', 'Mata'], ['foto-neblina', 'Neblina', 'Mata'],
+  ['foto-arvore', 'Via Láctea', 'Céu'], ['foto-estrelas', 'Céu estrelado', 'Céu'], ['foto-cidade', 'Cidade', 'Cidade'],
+  ['foto-chuva-estrada', 'Estrada molhada', 'Chuva'], ['foto-chuva-mata', 'Mata molhada', 'Chuva'], ['foto-chuva-gotas', 'Gotas', 'Chuva'], ['foto-chuva-guarda', 'Guarda-chuva', 'Chuva']];
+const BRILHOS = [[100, 'Uau'], [65, 'Equilíbrio'], [35, 'Reconstrução']];
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -243,6 +241,7 @@ function putImg(n, row, campo, img) {
 }
 
 /* ---------- tema ---------- */
+const fundoApp = () => { const f = cfg('fundo'); return FOTOS.some(x => x[0] === f) || T('Fundos').some(x => x.id === f) ? f : 'foto-arvore'; };
 function aplicarTema() {
   const s = document.documentElement.style;
   const ouro = visualAtual() === 'ouro';
@@ -254,14 +253,15 @@ function aplicarTema() {
   const meta = $('meta[name=theme-color]'); if (meta) meta.content = cfg('cor_fundo') || '#0B0A0B';
   aplicarIcone();
   const bg = $('#bg'); if (!bg) return;
-  const f = ouro ? 'estrelas' : cfg('fundo') || 'estrelas';
+  const f = ouro ? 'estrelas' : fundoApp();
   bg.className = ''; bg.removeAttribute('style');
-  const pronto = FUNDOS_PRONTOS.find(x => x.id === f);
-  const row = pronto || T('Fundos').find(x => x.id === f);
+  const foto = FOTOS.find(x => x[0] === f);
+  const row = (foto && { valor: `fundos/${f}.jpg` }) || T('Fundos').find(x => x.id === f);
   const v = row ? row.valor : 'estrelas';
   fundoLegivel(v);
   if (v === 'estrelas') bg.className = 'stars';
   else if (/^(#|linear|radial)/.test(v)) bg.style.background = v;
+  else if (v.startsWith('fundos/')) bg.style.backgroundImage = `url("${v}")`;
   else { imgUrl(v).then(u => { if (u) bg.style.backgroundImage = `url("${u}")`; }); }
 }
 
@@ -588,9 +588,9 @@ const IC = {
 const svgP = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const ATALHOS = {
   inicio: ['Início', IC.casa, 'inicio', p => p === 'inicio' || p === ''],
-  saude: ['Saúde', IC.cor, 'saude', p => /^(saude|treino|treinar)/.test(p)],
+  saude: ['Saúde', IC.cor, 'saude', p => /^(saude|treino|treinar|exercicios)/.test(p)],
   evolucao: ['Evolução', svgP('M12 10a6 6 0 0 0-6-6H3v2a6 6 0 0 0 6 6h3M12 14a6 6 0 0 1 6-6h3v1a6 6 0 0 1-6 6h-3M12 20V10'), 'evolucao', p => /^(evolucao|projeto|habito|lixeira)/.test(p)],
-  treinos: ['Treinos', svgP('M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'), 'saude/treinos', p => /^(saude\/treinos|treino|treinar)/.test(p)],
+  treinos: ['Treinos', svgP('M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'), 'saude/treinos', p => /^(saude\/treinos|treino|treinar|exercicios)/.test(p)],
   alimentacao: ['Alimentação', svgP('M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10'), 'saude/alimentacao', p => /^saude\/alimentacao/.test(p)],
   financas: ['Finanças', IC.cart, 'financas', p => /^(financas|categorias|cartoes|contas|caixinhas)/.test(p)],
   widgets: ['Widgets', svgP('M3 3h8v8H3zM13 3h8v8h-8zM3 13h18v8H3z'), 'widgets', p => /^(widgets|contagem)/.test(p)],
@@ -881,55 +881,17 @@ function vTreino(id) {
   </div>
   ${t.aquecimento ? `<div class="li sm mut">🔥 Aquecimento: ${e(t.aquecimento)}</div>` : ''}
   <div class="lbl">Exercícios <span class="mut sm">${ex.length}</span></div>
-  <div class="card list">${ex.map((x, i) => `<div class="li"><b class="mut" style="width:18px">${i + 1}</b>
-    <div class="sp" data-act="editExercicio" data-id="${e(x.id)}"><b>${e(x.nome)}</b><div class="sm mut">${e(x.series || '')} × ${e(x.reps_ou_tempo || '')}${num(x.descanso_s) ? ` · descanso ${e(x.descanso_s)}s` : ''}</div>${x.obs ? `<div class="xs mut">${e(x.obs)}</div>` : ''}</div>
+  <div class="card list">${ex.map((x, i) => `<div class="li">${caveiraImg(x.nome)}
+    <div class="sp" data-act="editExercicio" data-id="${e(x.id)}"><b>${e(x.nome)}</b><div class="sm mut">${e(x.series || '')} × ${e(x.reps_ou_tempo || '')}${descansoDe(x) ? ` · descanso ${descansoDe(x)}s` : ''}</div>${x.obs ? `<div class="xs mut">${e(x.obs)}</div>` : ''}</div>
     <button class="ibtn" style="width:34px;height:34px" data-act="moverEx" data-id="${e(x.id)}" data-n="-1" ${i ? '' : 'disabled'}>↑</button>
     <button class="ibtn" style="width:34px;height:34px" data-act="moverEx" data-id="${e(x.id)}" data-n="1" ${i < ex.length - 1 ? '' : 'disabled'}>↓</button>
     <button class="ibtn" style="width:34px;height:34px;color:#FF8A95" data-act="tirarEx" data-id="${e(x.id)}">×</button></div>`).join('') || '<div class="empty">Sem exercícios ainda.</div>'}</div>
-  <button class="btn ghost full" data-act="novoExercicio" data-id="${e(id)}">+ Adicionar exercício</button>
+  <a class="btn ghost full" href="#/exercicios/${e(id)}">+ Adicionar exercício</a>
   ${t.final ? `<div class="li sm mut">🧘 Final: ${e(t.final)}</div>` : ''}
   <div style="height:12px"></div>
   ${ex.length ? `<a class="btn full" href="#/treinar/${e(id)}">▶ Treinar agora</a>` : ''}
   <div style="height:10px"></div><button class="btn danger full" data-act="excluirTreino" data-id="${e(id)}">Excluir este treino</button>`;
 }
-function vTreinar(id) {
-  const t = T('Treinos').find(x => x.id === id);
-  const ex = t ? exercicios(id) : [];
-  if (!t || !ex.length) return topo('Treinar', { voltar: true }) + vazio('Esse treino não tem exercícios.');
-  if (!TA || TA.id !== id) TA = { id, i: 0, sets: {}, fim: false, descanso: 0 };
-  if (TA.fim) {
-    const total = Object.values(TA.sets).reduce((s, a) => s + a.filter(Boolean).length, 0);
-    return topo('Treino concluído', { voltar: true }) + `<div class="trn"><div style="font-size:64px">💀🔥</div><h2>Treino concluído!</h2>
-    <p class="mut">${total} ${total === 1 ? 'série feita' : 'séries feitas'} em ${e(t.nome)}.<br>O hábito de treino foi marcado sozinho.</p>
-    <a class="btn" href="#/inicio" data-act="fimTA">Voltar pro início</a></div>`;
-  }
-  const x = ex[TA.i];
-  const n = Math.max(1, Math.round(num(x.series)) || 1);
-  const sets = TA.sets[x.id] || (TA.sets[x.id] = Array(n).fill(false));
-  const ult = TA.i === ex.length - 1;
-  return topo(t.nome, { voltar: true }) + `<div class="trn">
-  <div class="bar" style="margin:4px 0 18px"><i style="width:${Math.round(TA.i / ex.length * 100)}%"></i></div>
-  <div class="mut sm">Exercício ${TA.i + 1} de ${ex.length}</div>
-  <h2>${e(x.nome)}</h2><div class="big" style="color:var(--acc)">${e(x.series || '')} × ${e(x.reps_ou_tempo || '')}</div>
-  ${x.obs ? `<p class="mut sm">${e(x.obs)}</p>` : ''}
-  <div class="sets">${sets.map((v, i) => `<button class="${v ? 'on' : ''}" data-act="serie" data-i="${i}">${v ? '✓' : i + 1}</button>`).join('')}</div>
-  <div id="descanso" style="min-height:90px">${TA.descanso > 0 ? `<div class="mut sm">Descanso</div><div class="timer" id="timer">${fmtSeg(TA.descanso)}</div><button class="btn sm ghost" data-act="pularDescanso">Pular descanso</button>` : '<p class="mut sm">Toque no número quando terminar cada série.</p>'}</div>
-  <button class="btn full" data-act="${ult ? 'terminarTA' : 'proxTA'}">${ult ? 'Terminar treino' : 'Próximo exercício →'}</button>
-  <div class="row" style="margin-top:10px"><button class="btn ghost sp" data-act="antTA" ${TA.i ? '' : 'disabled'}>← Anterior</button><button class="btn ghost sp" data-act="${ult ? 'terminarTA' : 'proxTA'}">Pular</button></div></div>`;
-}
-const fmtSeg = s => Math.floor(s / 60) + ':' + pad(s % 60);
-function iniciaDescanso(seg) {
-  clearInterval(timerTA);
-  TA.descanso = seg; render();
-  timerTA = setInterval(() => {
-    if (!TA) return clearInterval(timerTA);
-    TA.descanso--;
-    const el = $('#timer');
-    if (TA.descanso <= 0) { clearInterval(timerTA); TA.descanso = 0; if (navigator.vibrate) navigator.vibrate([300, 120, 300]); if (location.hash.startsWith('#/treinar')) render(); }
-    else if (el) el.textContent = fmtSeg(TA.descanso);
-  }, 1000);
-}
-
 const OBJ_DIETA = [['perder', 'Perder peso', 0.85, 'perder peso'], ['manter', 'Manter', 1, 'manter o peso'], ['ganhar', 'Ganhar massa', 1.1, 'ganhar massa']];
 const emCm = v => { const n = num(v); return n > 0 && n < 3 ? Math.round(n * 100) : n; };
 const objDieta = (escolhido, texto) => escolhido || (/perder|emagrec|gordura|secar/i.test(texto) ? 'perder' : /ganhar|massa|hipertrof/i.test(texto) ? 'ganhar' : 'manter');
@@ -1319,7 +1281,7 @@ function vPerfil() {
 }
 function vAparencia() {
   const atual = cfg('paleta') || 'cronicas';
-  const fundo = cfg('fundo') || 'estrelas';
+  const fundo = fundoApp();
   const meus = T('Fundos').filter(f => f.tipo === 'foto');
   const fb = f => f.valor === 'estrelas' ? '' : /^(#|linear)/.test(f.valor) ? `style="background:${e(f.valor)}"` : `data-img="${e(f.valor)}"`;
   return topo('Aparência', { voltar: true }) + `
@@ -1327,11 +1289,13 @@ function vAparencia() {
    <button class="${atual === 'custom' ? 'on' : ''}" data-act="paleta" data-v="custom"><div class="sw"><i style="background:${e(cfg('cor_fundo') || '#0B0A0B')}"></i><i style="background:${e(cfg('cor_principal') || '#A3263A')}"></i><i style="background:${e(cfg('cor_destaque') || '#D9C3A0')}"></i></div><b class="sm">Minhas cores</b></button></div>
   ${atual === 'custom' ? `<div class="grid2" style="grid-template-columns:1fr 1fr 1fr;margin-top:10px">${[['cor_fundo', 'Fundo', '#0B0A0B'], ['cor_principal', 'Principal', '#A3263A'], ['cor_destaque', 'Destaque', '#D9C3A0']].map(([k, r, d]) => `<div><label class="f">${r}</label><input type="color" value="${e(cfg(k) || d)}" data-on="cor" data-f="${k}"></div>`).join('')}</div>` : ''}
   <p class="xs mut">Coisas que precisam se destacar (categorias, hábitos, projetos) continuam com cores vivas próprias.</p>
-  <div class="lbl">Fundo</div><div class="fundos">${FUNDOS_PRONTOS.concat(meus).map(f => `<button ${fb(f)} class="${fundo === f.id ? 'on' : ''} ${f.valor === 'estrelas' ? 'stars' : ''}" data-act="fundo" data-v="${e(f.id)}"><span>${e(f.nome)}</span></button>`).join('')}
-   <label class="fundos-add" style="aspect-ratio:.7;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut);cursor:pointer">＋<br>Foto da galeria<input type="file" accept="image/*" hidden data-on="novoFundo"></label></div>
+  ${['Mata', 'Chuva', 'Céu', 'Cidade'].map(g => `<div class="lbl">${g}</div><div class="fundos">${FOTOS.filter(f => f[2] === g).map(([id, n]) => `<button style="background-image:url(fundos/${id}.jpg)" class="${fundo === id ? 'on' : ''}" data-act="fundo" data-v="${id}"><span>${n}</span></button>`).join('')}</div>`).join('')}
+  <div class="lbl">Suas fotos</div><div class="fundos">${meus.map(f => `<button ${fb(f)} class="${fundo === f.id ? 'on' : ''}" data-act="fundo" data-v="${e(f.id)}"><span>${e(f.nome)}</span></button>`).join('')}
+   <label class="fundos-add" style="height:64px;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut);cursor:pointer">＋<br>Foto da galeria<input type="file" accept="image/*" hidden data-on="novoFundo"></label></div>
   ${meus.length ? `<p class="xs mut">Pra apagar um fundo seu, segure o dedo nele.</p>` : ''}
-  <div class="lbl">Escurecer o fundo <span class="mut sm">${num(cfg('escurecer_fundo')) || 0}%</span></div>
-  <input type="range" min="0" max="80" value="${num(cfg('escurecer_fundo')) || 0}" data-on="escurecer">
+  <div class="lbl">Brilho do fundo <span class="mut sm">${100 - (num(cfg('escurecer_fundo')) || 0)}%</span></div>
+  <input type="range" min="20" max="100" value="${100 - (num(cfg('escurecer_fundo')) || 0)}" data-on="escurecer">
+  <div class="row" style="gap:8px">${BRILHOS.map(([v, n]) => `<button class="btn sm sp ${100 - (num(cfg('escurecer_fundo')) || 0) === v ? '' : 'ghost'}" data-act="brilho" data-v="${v}">${n}</button>`).join('')}</div>
   <p class="xs mut">${CONTAS.ativo() ? 'As fotos que você sobe são embaralhadas junto com os seus dados.' : 'As fotos que você sobe ficam na pasta M.S › Fundos do seu Drive.'}</p>`;
 }
 function vConfig() {
@@ -1577,7 +1541,7 @@ function fecharTudo() {
 const picks = (nome, opts, atual, extra = '') => `<input type="hidden" name="${nome}" value="${e(atual ?? '')}"><div class="chips" data-grupo="${nome}">${opts.map(([v, t, cor]) => `<button type="button" class="chip ${String(atual) === String(v) ? 'on' : ''}" data-act="pick" data-n="${nome}" data-v="${e(v)}" ${extra}>${cor ? `<i style="background:${e(cor)}"></i>` : ''}${t}</button>`).join('')}</div>`;
 const corPicks = (atual) => `<input type="hidden" name="cor" value="${e(atual)}"><div class="chips" data-grupo="cor">${VIVID.map(c => `<button type="button" class="swatch ${atual === c ? 'on' : ''}" style="background:${c}" data-act="pick" data-n="cor" data-v="${c}"></button>`).join('')}</div>`;
 const emojiPicks = (atual) => `<input type="hidden" name="emoji" value="${e(atual)}"><div class="emo" data-grupo="emoji">${EMOJIS.map(x => `<button type="button" class="${atual === x ? 'on' : ''}" data-act="pick" data-n="emoji" data-v="${x}">${x}</button>`).join('')}</div>`;
-const FUNDOS = [['', 'Padrão'], ['viagem', 'Viagem'], ['dinheiro', 'Dinheiro'], ['familia', 'Família'], ['cachorro', 'Cachorro'], ['parque', 'Parque'], ['aniversario', 'Aniversário'], ['casa', 'Casa'], ['carro', 'Carro'], ['estudo', 'Estudo'], ['casamento', 'Casamento'], ['namorada', 'Namorada'], ['treino', 'Treino'], ['leitura', 'Leitura'], ['podcast', 'Podcast'], ['praia', 'Praia'], ['musica', 'Música'], ['tecnologia', 'Tecnologia'], ['arte', 'Arte'], ['moto', 'Moto'], ['presente', 'Presente']];
+const FUNDOS = [['', 'Padrão'], ...FOTOS];
 const fundoPicks = (atual, cor) => (ACT._fundo = null) || `<input type="hidden" name="fundo" value="${e(atual)}"><div class="fundos" data-grupo="fundo">${FUNDOS.map(([v, n]) => `<button type="button" class="${atual === v ? 'on' : ''}" data-act="pick" data-n="fundo" data-v="${v}" style="background-image:${v ? `url(fundos/${v}.jpg)` : `linear-gradient(90deg,#141213 10%,${e(cor)})`}"><b>${n}</b></button>`).join('')}${CONTAS.ativo() ? '' : `<label class="minha ${atual === 'foto' ? 'on' : ''}"><b>📷 Minha foto</b><input type="file" accept="image/*" hidden data-on="fundoFoto"></label>`}</div>`;
 // fundo de uma meta: a foto escolhida, um tema ou o degradê da cor
 const fundoAttr = (id, cor) => {
@@ -1713,11 +1677,11 @@ function folhaItem(pid, tipo, it) {
   ${it.id ? `<div style="height:8px"></div><button class="btn danger full" data-act="tirarItem" data-id="${e(it.id)}">Excluir</button>` : ''}</form>`);
 }
 function folhaExercicio(tid, x) {
-  x = x || { series: 3, descanso_s: 45 };
+  x = x || { series: 3 };
   folha(`<h2>${x.id ? 'Editar exercício' : 'Novo exercício'}</h2><form onsubmit="return false">
   <label class="f">Nome</label><input name="nome" value="${e(x.nome || '')}" required>
   <div class="grid2"><div><label class="f">Séries</label><input name="series" inputmode="numeric" value="${e(x.series || '')}"></div><div><label class="f">Repetições ou tempo</label><input name="reps_ou_tempo" value="${e(x.reps_ou_tempo || '')}" placeholder="12 ou 30 s"></div></div>
-  <label class="f">Descanso (segundos)</label><input name="descanso_s" inputmode="numeric" value="${e(x.descanso_s ?? 45)}">
+  <label class="f">Descanso (segundos)</label><input name="descanso_s" inputmode="numeric" value="${e(x.descanso_s ?? '')}" placeholder="vazio = o app calcula">
   <label class="f">Observação</label><input name="obs" value="${e(x.obs || '')}" placeholder="Dica de execução">
   <div style="height:16px"></div><button class="btn full" data-act="salvarExercicio" data-id="${e(x.id || '')}" data-p="${e(tid)}">Salvar</button></form>`);
 }
@@ -1734,6 +1698,7 @@ function folhaRefeicao(r) {
 
 /* ---------- ações ---------- */
 const ACT = {
+  ...ACT_TREINOS,
   impAbrir: d => { const i = imprevisto(d.id, d.d) || {}; folhaImprevisto(d.id, d.d, i.t || (d.id.startsWith('rt') ? 'Rotina' : 'Profissional'), i.c || ''); },
   impTipo: d => folhaImprevisto(d.id, d.d, d.v, ''),
   impCat: d => folhaImprevisto(d.id, d.d, d.tipo, d.v),
@@ -1817,8 +1782,9 @@ const ACT = {
   salvarExercicio: d => {
     const f = formDados(); if (!f.nome.trim()) return toast('Dá um nome');
     const base = d.id ? T('Treino_Exercicios').find(y => y.id === d.id) : { id: uid('e'), treino_id: d.p, ordem: exercicios(d.p).length + 1 };
-    put('Treino_Exercicios', Object.assign({}, base, { nome: f.nome.trim(), series: num(f.series) || f.series, reps_ou_tempo: f.reps_ou_tempo, descanso_s: num(f.descanso_s), obs: f.obs }));
+    put('Treino_Exercicios', Object.assign({}, base, { nome: f.nome.trim(), series: num(f.series) || f.series, reps_ou_tempo: f.reps_ou_tempo, descanso_s: f.descanso_s.trim() === '' ? '' : num(f.descanso_s), obs: f.obs }));
     fecharTudo(); render();
+    if (location.hash.startsWith('#/exercicios')) toast('Adicionado ao treino');
   },
   moverEx: d => {
     const x = T('Treino_Exercicios').find(y => y.id === d.id); const lista = exercicios(x.treino_id);
@@ -1828,19 +1794,12 @@ const ACT = {
     render();
   },
   tirarEx: d => { apaga('Treino_Exercicios', T('Treino_Exercicios').find(y => y.id === d.id)); render(); toast('Exercício removido'); },
-  serie: d => {
-    const x = exercicios(TA.id)[TA.i]; const s = TA.sets[x.id]; s[+d.i] = !s[+d.i];
-    if (s[+d.i] && num(x.descanso_s) > 0 && s.some(v => !v)) iniciaDescanso(num(x.descanso_s)); else render();
-  },
-  pularDescanso: () => { clearInterval(timerTA); TA.descanso = 0; render(); },
-  proxTA: () => { clearInterval(timerTA); TA.descanso = 0; TA.i++; render(); },
-  antTA: () => { clearInterval(timerTA); TA.descanso = 0; TA.i = Math.max(0, TA.i - 1); render(); },
   terminarTA: () => {
     clearInterval(timerTA); const hoje = today();
     Object.entries(TA.sets).forEach(([eid, s]) => s.forEach((v, i) => { if (v) put('Treino_Registro', { data: hoje, treino_id: TA.id, exercicio_id: eid, serie: i + 1, feito: true }); }));
     if (!Object.values(TA.sets).some(s => s.some(Boolean))) put('Treino_Registro', { data: hoje, treino_id: TA.id, exercicio_id: '', serie: 0, feito: true });
     const h = habitoPorNome('treino'); if (h) marcarHabito(h.id, hoje, true);
-    TA.fim = true; render();
+    TA.durou = TA.t0 ? Date.now() - TA.t0 : 0; TA.fim = true; render();
   },
   fimTA: () => { TA = null; location.hash = '#/inicio'; },
 
@@ -2078,6 +2037,7 @@ const ACT = {
     aplicarTema(); render();
   },
   fundo: d => { setCfg('fundo', d.v); aplicarTema(); render(); },
+  brilho: d => { setCfg('escurecer_fundo', 100 - d.v); aplicarTema(); render(); },
   salvarConn: () => {
     const url = $('#cUrl').value.trim(), k = $('#cK').value.trim();
     if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return toast('Esse endereço não parece do Apps Script');
@@ -2126,7 +2086,7 @@ const ON = {
     const p = $('#ctPrev'); if (p) p.innerHTML = wContagemHtml(Object.assign({ sim: ST.ctSim, criado: today() }, ST.ctSel));
   },
   cor: (d, el) => { setCfg(d.f, el.value); aplicarTema(); },
-  escurecer: (d, el) => { setCfg('escurecer_fundo', el.value); aplicarTema(); const l = el.previousElementSibling; if (l) l.querySelector('span').textContent = el.value + '%'; },
+  escurecer: (d, el) => { setCfg('escurecer_fundo', 100 - el.value); aplicarTema(); const l = el.previousElementSibling; if (l) l.querySelector('span').textContent = el.value + '%'; },
   fotoDoAutor: async (d, el) => { if (!el.files[0]) return; const img = await lerImagem(el.files[0], 700); putImg('Perfil', { campo: 'autor_foto|' + d.v, valor: '' }, 'valor', img); fecharTudo(); render(); },
   fundoFoto: async (d, el) => {
     if (!el.files[0]) return; ACT._fundo = await lerImagem(el.files[0], 1100);
@@ -2193,7 +2153,7 @@ document.addEventListener('pointerdown', ev => {
 document.addEventListener('pointerup', () => clearTimeout(segurar));
 Object.assign(ACT, ROTINA_ACT, CONTAS.acoes);
 Object.assign(ON, ROTINA_ON);
-ACT.apagarFundo = d => { const f = T('Fundos').find(x => x.id === d.id); if (f) apaga('Fundos', f); if (cfg('fundo') === d.id) setCfg('fundo', 'estrelas'); fecharTudo(); aplicarTema(); render(); };
+ACT.apagarFundo = d => { const f = T('Fundos').find(x => x.id === d.id); if (f) apaga('Fundos', f); if (cfg('fundo') === d.id) setCfg('fundo', 'foto-arvore'); fecharTudo(); aplicarTema(); render(); };
 
 /* ---------- análises ---------- */
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -2354,7 +2314,7 @@ function vAnalises(aba) {
 }
 
 /* ---------- roteador ---------- */
-const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
+const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
 const MODO = new URLSearchParams(location.search).get('w'), WID = new URLSearchParams(location.search).get('id') || '';
 function render() {
   const app = $('#app');
