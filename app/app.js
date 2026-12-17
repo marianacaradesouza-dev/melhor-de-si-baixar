@@ -881,8 +881,8 @@ function vTreino(id) {
   </div>
   ${t.aquecimento ? `<div class="li sm mut">🔥 Aquecimento: ${e(t.aquecimento)}</div>` : ''}
   <div class="lbl">Exercícios <span class="mut sm">${ex.length}</span></div>
-  <div class="card list">${ex.map((x, i) => `<div class="li">${caveiraImg(x.nome)}
-    <div class="sp" data-act="editExercicio" data-id="${e(x.id)}"><b>${e(x.nome)}</b><div class="sm mut">${e(x.series || '')} × ${e(x.reps_ou_tempo || '')}${descansoDe(x) ? ` · descanso ${descansoDe(x)}s` : ''}</div>${x.obs ? `<div class="xs mut">${e(x.obs)}</div>` : ''}</div>
+  <div class="card list">${ex.map((x, i) => `<div class="li ex-li">${lapisEx(x)}${caveiraImg(x.nome)}
+    <div class="sp" data-act="editExercicio" data-id="${e(x.id)}"><b>${e(x.nome)}</b><div class="sm mut">${e(x.series || '')} × ${e(x.reps_ou_tempo || '')}${cargaTxt(x) ? ` · ${cargaTxt(x)}` : ''}${descansoDe(x) ? ` · descanso ${descansoDe(x)}s` : ''}</div>${x.obs ? `<div class="xs mut">${e(x.obs)}</div>` : ''}</div>
     <button class="ibtn" style="width:34px;height:34px" data-act="moverEx" data-id="${e(x.id)}" data-n="-1" ${i ? '' : 'disabled'}>↑</button>
     <button class="ibtn" style="width:34px;height:34px" data-act="moverEx" data-id="${e(x.id)}" data-n="1" ${i < ex.length - 1 ? '' : 'disabled'}>↓</button>
     <button class="ibtn" style="width:34px;height:34px;color:#FF8A95" data-act="tirarEx" data-id="${e(x.id)}">×</button></div>`).join('') || '<div class="empty">Sem exercícios ainda.</div>'}</div>
@@ -1681,7 +1681,8 @@ function folhaExercicio(tid, x) {
   folha(`<h2>${x.id ? 'Editar exercício' : 'Novo exercício'}</h2><form onsubmit="return false">
   <label class="f">Nome</label><input name="nome" value="${e(x.nome || '')}" required>
   <div class="grid2"><div><label class="f">Séries</label><input name="series" inputmode="numeric" value="${e(x.series || '')}"></div><div><label class="f">Repetições ou tempo</label><input name="reps_ou_tempo" value="${e(x.reps_ou_tempo || '')}" placeholder="12 ou 30 s"></div></div>
-  <label class="f">Descanso (segundos)</label><input name="descanso_s" inputmode="numeric" value="${e(x.descanso_s ?? '')}" placeholder="vazio = o app calcula">
+  ${camposCarga(x)}
+  <label class="f">Descanso (segundos)</label><input name="descanso_s" inputmode="numeric" value="${e(x.descanso_s ?? '')}" placeholder="vazio = 45">
   <label class="f">Observação</label><input name="obs" value="${e(x.obs || '')}" placeholder="Dica de execução">
   <div style="height:16px"></div><button class="btn full" data-act="salvarExercicio" data-id="${e(x.id || '')}" data-p="${e(tid)}">Salvar</button></form>`);
 }
@@ -1782,7 +1783,7 @@ const ACT = {
   salvarExercicio: d => {
     const f = formDados(); if (!f.nome.trim()) return toast('Dá um nome');
     const base = d.id ? T('Treino_Exercicios').find(y => y.id === d.id) : { id: uid('e'), treino_id: d.p, ordem: exercicios(d.p).length + 1 };
-    put('Treino_Exercicios', Object.assign({}, base, { nome: f.nome.trim(), series: num(f.series) || f.series, reps_ou_tempo: f.reps_ou_tempo, descanso_s: f.descanso_s.trim() === '' ? '' : num(f.descanso_s), obs: f.obs }));
+    put('Treino_Exercicios', Object.assign({}, base, { nome: f.nome.trim(), series: num(f.series) || f.series, reps_ou_tempo: f.reps_ou_tempo, carga: f.tipo_carga === 'pc' ? 'PC' : f.carga.trim() === '' ? '' : num(f.carga), descanso_s: f.descanso_s.trim() === '' ? '' : num(f.descanso_s), obs: f.obs }));
     fecharTudo(); render();
     if (location.hash.startsWith('#/exercicios')) toast('Adicionado ao treino');
   },

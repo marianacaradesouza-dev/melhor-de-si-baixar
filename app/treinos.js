@@ -38,7 +38,12 @@ Mobilidade|P:Alongamento;O:Liberação com rolo;P:Yoga`.split('\n').flatMap(l =>
 // a caveira de cada exercício: os abdominais são os desenhos originais; o resto é montado em caveira.js com as mesmas peças
 const ANIMADOS = { 'abdominal': 'abdominal', 'abdominal bicicleta': 'bicicleta', 'abdominal completo': 'completo' };
 let NOMES_CV;
+// nas listas a imagem é um botão: tocar abre o exercício grande e animado
 function caveiraImg(nome, cls = 'cv') {
+  if (cls !== 'cv') return caveiraDesenho(nome, cls);
+  return `<span class="cv-toque" role="button" tabindex="0" aria-label="Ver ${e(nome)} animado" data-act="verEx" data-v="${e(nome)}">${caveiraDesenho(nome, cls)}</span>`;
+}
+function caveiraDesenho(nome, cls) {
   const k = String(nome || '').trim().toLowerCase();
   if (ANIMADOS[k]) return `<img class="${cls}" src="caveira/${ANIMADOS[k]}.gif" alt="" loading="lazy">`;
   const n = (NOMES_CV = NOMES_CV || new Map(CV.nomes().map(x => [x.toLowerCase(), x]))).get(k);
@@ -52,19 +57,39 @@ function tempoDe(txt) {
   const m = String(txt || '').toLowerCase().match(/(\d+)\s*(min|seg|s)\b/);
   return m ? +m[1] * (m[2] === 'min' ? 60 : 1) : 0;
 }
-const COMPOSTO = /agachamento|terra|supino|remada|puxada|barra fixa|leg press|hack|desenvolvimento|arranco|arremesso|clean|thruster|push press|paralela|pélvica|avanço|step up/i;
-// descanso calculado: poucas repetições pedem mais pausa; exercício grande também
+// descanso padrão entre as séries: 45 s (ela troca no exercício se quiser); cardio e mobilidade não têm pausa
+const DESCANSO_PADRAO = 45;
 function descansoAuto(x) {
   const b = naBiblioteca(x.nome);
-  if (b && (b.mus === 'Cardio' || b.mus === 'Mobilidade')) return 0;
-  const t = tempoDe(x.reps_ou_tempo);
-  if (t) return t >= 300 ? 0 : 45;
-  const n = Math.max(0, ...(String(x.reps_ou_tempo || '').match(/\d+/g) || []).map(Number)) || 12;
-  return n <= 6 ? 150 : n <= 12 ? (COMPOSTO.test(x.nome) ? 90 : 60) : 45;
+  if ((b && (b.mus === 'Cardio' || b.mus === 'Mobilidade')) || tempoDe(x.reps_ou_tempo) >= 300) return 0;
+  return DESCANSO_PADRAO;
 }
 const descansoDe = x => x.descanso_s === '' || x.descanso_s == null ? descansoAuto(x) : num(x.descanso_s);
+/* ----- carga e objetivo ----- */
+const semPausa = b => !!b && (b.mus === 'Cardio' || b.mus === 'Mobilidade');
+// 'PC' = peso corporal; número = kg. Exercício sem carga guardada usa o que a biblioteca diz
+function cargaDe(x) {
+  if (x.carga != null) return x.carga;
+  const b = naBiblioteca(x.nome);
+  return b && b.eq === 'P' && !semPausa(b) ? 'PC' : '';
+}
+const cargaTxt = x => { const c = cargaDe(x); return c === 'PC' ? 'peso corporal' : c === '' ? '' : String(c).replace('.', ',') + ' kg'; };
+const OBJETIVOS = { forca: ['Força', 3, '5', 'Força: carga pesada, até 6 repetições, 2 a 5 séries. A recomendação clássica é de 2 a 5 min de pausa.'],
+  massa: ['Massa', 3, '10', 'Massa: 6 a 12 repetições, parando perto do limite. Some 10 séries ou mais por músculo na semana; pausa acima de 60 s ajuda um pouco.'],
+  resist: ['Resistência', 2, '15', 'Resistência: carga leve, 12 repetições ou mais, 2 a 3 séries, pausa curta.'] };
+function camposCarga(x) {
+  const c = x.nome ? cargaDe(x) : '', tipo = c === 'PC' ? 'pc' : 'kg';
+  const objetivos = semPausa(naBiblioteca(x.nome)) || tempoDe(x.reps_ou_tempo) ? '' : `<label class="f">Objetivo (preenche séries e repetições)</label>
+    <div class="chips" data-grupo="objetivo">${Object.entries(OBJETIVOS).map(([k, o]) => `<button type="button" class="chip" data-act="objetivo" data-v="${k}">${o[0]}</button>`).join('')}</div><p class="xs mut" id="objDica" style="margin-top:6px"></p>`;
+  return `${objetivos}<label class="f">Carga</label><input type="hidden" name="tipo_carga" value="${tipo}">
+    <div class="chips" data-grupo="tipo_carga">${[['kg', 'Em kg'], ['pc', 'Peso corporal']].map(([v, t]) => `<button type="button" class="chip ${tipo === v ? 'on' : ''}" data-act="pick" data-n="tipo_carga" data-v="${v}">${t}</button>`).join('')}</div>
+    <div data-se="tipo_carga" data-v="kg" style="margin-top:8px;${tipo === 'kg' ? '' : 'display:none'}"><input name="carga" inputmode="decimal" placeholder="Quantos kg?" value="${tipo === 'kg' ? e(String(c).replace('.', ',')) : ''}"></div>`;
+}
 const seriesDe = x => Math.max(1, Math.round(num(x.series)) || 1);
 const duracaoTreino = lista => lista.reduce((s, x) => s + seriesDe(x) * (tempoDe(x.reps_ou_tempo) || 4 * (parseInt(x.reps_ou_tempo, 10) || 12)) + (seriesDe(x) - 1) * descansoDe(x) + 60, 0);
+
+// canetinha no canto de cada exercício: abre a tela de editar
+const lapisEx = x => `<button type="button" class="ex-lapis" aria-label="Editar ${e(x.nome)}" data-act="editExercicio" data-id="${e(x.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z M14.5 6.5l3 3"/></svg></button>`;
 
 /* ----- escolher exercícios ----- */
 let BIB = { tid: null, q: '', mus: '', eq: '', sel: new Set() };
@@ -99,7 +124,8 @@ document.addEventListener('input', ev => {
 const treinoAuto = () => String(cfg('treino_auto')) === '1';
 const relogio = ms => { const s = Math.max(0, Math.round(ms / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + pad(s % 60); };
 const exAtual = () => exercicios(TA.id)[TA.i];
-const feitasDe = x => TA.sets[x.id] || (TA.sets[x.id] = Array(seriesDe(x)).fill(false));
+// se ela mudar o número de séries no meio do treino, a lista acompanha
+const feitasDe = x => { const s = TA.sets[x.id] || (TA.sets[x.id] = []); while (s.length < seriesDe(x)) s.push(false); s.length = seriesDe(x); return s; };
 function iniciaSerie() {
   const t = tempoDe(exAtual().reps_ou_tempo);
   Object.assign(TA, { fase: 'serie', ini: Date.now(), ate: t ? Date.now() + t * 1000 : 0, novoEx: false });
@@ -150,7 +176,7 @@ function vTreinar(id) {
   if (TA.fase === 'intro') return topo(t.nome, { voltar: true }) + `
     <div class="card" style="text-align:center"><div class="big" style="color:var(--acc)">≈ ${Math.round(duracaoTreino(ex) / 60)} min</div><div class="sm mut">${ex.length} ${ex.length === 1 ? 'exercício' : 'exercícios'} · ${ex.reduce((s, x) => s + seriesDe(x), 0)} séries</div>
     <div style="margin-top:12px">${chaveAuto()}</div></div>
-    <div class="card list">${ex.map(x => `<div class="li">${caveiraImg(x.nome)}<div class="sp"><b>${e(x.nome)}</b><div class="sm mut">${seriesDe(x)} × ${e(x.reps_ou_tempo || '')}${descansoDe(x) ? ` · descanso ${relogio(descansoDe(x) * 1000)}` : ''}</div></div></div>`).join('')}</div>
+    <div class="card list">${ex.map(x => `<div class="li ex-li">${lapisEx(x)}${caveiraImg(x.nome)}<div class="sp"><b>${e(x.nome)}</b><div class="sm mut">${seriesDe(x)} × ${e(x.reps_ou_tempo || '')}${cargaTxt(x) ? ` · ${cargaTxt(x)}` : ''}${descansoDe(x) ? ` · descanso ${relogio(descansoDe(x) * 1000)}` : ''}</div></div></div>`).join('')}</div>
     <button class="btn full" data-act="comecarTA">▶ Começar treino</button><div style="height:16px"></div>`;
   TA.i = Math.min(TA.i, ex.length - 1);
   const x = ex[TA.i], sets = feitasDe(x), ult = TA.i === ex.length - 1;
@@ -168,6 +194,7 @@ function vTreinar(id) {
   <div class="bar" style="margin:6px 0 12px"><i style="width:${Math.round(TA.i / ex.length * 100)}%"></i></div>
   ${caveiraImg(x.nome, 'cv-grande')}
   <h2 style="margin:8px 0 2px">${e(x.nome)}</h2><div class="big" style="color:var(--acc)">${seriesDe(x)} × ${e(x.reps_ou_tempo || '')}</div>
+  <button class="btn ghost" style="margin-top:6px" data-act="editExercicio" data-id="${e(x.id)}">✎ ${cargaTxt(x) || 'Carga e séries'}</button>
   ${x.obs ? `<p class="mut sm">${e(x.obs)}</p>` : ''}
   <div class="sets" style="margin:12px 0">${sets.map((v, i) => `<button class="${v ? 'on' : ''}" data-act="serie" data-i="${i}">${v ? '✓' : i + 1}</button>`).join('')}</div>
   <div style="min-height:150px">${painel}</div>
@@ -176,6 +203,17 @@ function vTreinar(id) {
 }
 
 const ACT_TREINOS = {
+  objetivo: (d, el) => {
+    const f = el.closest('form'), [, series, reps, dica] = OBJETIVOS[d.v];
+    el.parentElement.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el));
+    f.querySelector('[name=series]').value = series; f.querySelector('[name=reps_ou_tempo]').value = reps;
+    f.querySelector('#objDica').textContent = dica;
+  },
+  verEx: d => {
+    const img = caveiraDesenho(d.v, 'cv-grande'), b = naBiblioteca(d.v);
+    folha(`<div class="ver-ex">${img}<h2>${e(d.v)}</h2>${b ? `<p class="mut sm">${EQUIP[b.eq]} · ${b.mus}</p>` : ''}${img.includes('parada') ? '<p class="mut sm">Esse exercício ainda não tem animação.</p>' : ''}
+      <button class="btn full ghost" data-act="fechar">Fechar</button></div>`);
+  },
   bibSel: (d, el) => {
     const v = d.v; if (BIB.sel.has(v)) BIB.sel.delete(v); else BIB.sel.add(v);
     document.querySelectorAll('#bibLista .bib').forEach(b => b.classList.toggle('on', BIB.sel.has(b.dataset.v)));
