@@ -239,6 +239,14 @@ const CONTAS = (() => {
     // pelo site (sem a ponte do Android) aparece a terceira opção, embaixo no meio: o manual pra baixar o app
     return cabeca + `<button class="btn full" data-act="ctNova">Criar conta</button><button class="btn ghost full" data-act="ctJa">Já tenho conta</button>${window.MSApp ? '' : '<a class="baixar-app" href="../baixar.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar app</a>'}`;
   }
+  // pop-up depois de "Informar pagamento": com a logo, pra ficar claro que é mesmo o app avisando (e não só um toast que passa rápido)
+  function popInformado(ate) {
+    folha(`<div style="text-align:center;padding:6px 6px 2px">
+    <img src="icon-192.png" alt="" style="width:64px;height:64px;border-radius:16px;margin-bottom:10px">
+    <h2 class="disp" style="margin:0 0 8px">Melhor de Si</h2>
+    <p class="mut" style="line-height:1.5;margin:0 0 16px">${ate ? `A equipe vai verificar seu pagamento em até 3 dias. Enquanto isso o app já está liberado, até <b>${diaBr(ate)}</b>. Se não for confirmado até lá, o app fica bloqueado de novo.` : 'A equipe vai verificar seu pagamento. Assim que for confirmado, o app abre.'}</p>
+    <button class="btn full" data-act="fechar">Entendi</button></div>`);
+  }
   function telaBloqueio() {
     const c = ler();
     return cabeca + `<div class="card empty trancada"><h2 class="disp">${c.pagoAte ? 'Seu plano venceu' : 'Falta um plano ativo'}</h2>
@@ -465,7 +473,7 @@ const CONTAS = (() => {
         try {
           const j = await api('informar', { ...eu(), pagador: nome });
           guardar({ ...ler(), ...doPlano(j) }); render();
-          toast(j.plano.provisorio && j.ativa ? `Pronto! Liberado até ${diaBr(j.plano.provisorio)} enquanto conferimos.` : 'Pronto! Assim que for confirmado, o app abre.');
+          popInformado(j.plano.provisorio && j.ativa ? j.plano.provisorio : '');
           sync();
         } catch (err) { toast(MSG[err] || 'Não deu certo. Tenta de novo.'); throw err; }
       });
