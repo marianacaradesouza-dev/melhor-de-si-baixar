@@ -1513,7 +1513,7 @@ function abrirMenu() {
   const categorias = [['inicio', 'O seu dia'], ['saude', 'Treinos, alimentação, água e rotina'], ['evolucao', 'Projetos, metas e hábitos'], ['estudos', 'Trilha, revisão e anotações'], ['financas', 'Gastos, cartões e caixinhas'], ['analises', 'Hábitos, saúde, evolução e finanças']]
     .map(([k, s]) => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0], s)).join('');
   const nPed = pedidos().filter(p => !p.ok).length;
-  const usuarios = CONTAS.ehDev() ? it('pedidos', svgLamparina, 'Pedidos', nPed ? plural(nPed, 'curso pendente', 'cursos pendentes') : 'Cursos pedidos pelos usuários') + (CONTAS.ativo() ? it('usuarios', ATALHOS.perfil[1], 'Contas e pagamentos', CONTAS.conferir() ? plural(CONTAS.conferir(), 'pagamento pra conferir', 'pagamentos pra conferir') : 'Quem pagou e quem está bloqueada') : '') : '';
+  const usuarios = CONTAS.ehDev() ? it('pedidos', svgLamparina, 'Pedidos', nPed ? plural(nPed, 'curso pendente', 'cursos pendentes') : 'Cursos pedidos pelos usuários') + (CONTAS.ativo() ? it('liberacoes', svgP('M4 7h9M17 7h3M4 17h3M11 17h9M15 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M9 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0'), 'Liberações', 'O que cada pessoa pode ver') + it('usuarios', ATALHOS.perfil[1], 'Contas e pagamentos', CONTAS.conferir() ? plural(CONTAS.conferir(), 'pagamento pra conferir', 'pagamentos pra conferir') : 'Quem pagou e quem está bloqueada') : '') : '';
   camada(`<div class="drawer"><div class="me"><div class="avatar">${foto ? `<img data-img="${e(foto)}" alt="">` : e(nome[0])}</div><div><b>${e(nome)}</b><div class="xs mut">${e(pf('missao') || 'Sua frase ou missão')}</div></div></div>
   ${grupo('cat', IC.proj, 'Categorias', 'Todas as áreas do app', categorias)}
   ${CONTAS.ativo() && CONTAS.resumoPagamento() ? it('pagamento', IC.cart, 'Pagamento', CONTAS.resumoPagamento()) : ''}${it('perfil', ATALHOS.perfil[1], 'Perfil', 'Nome, foto, missão e dados da dieta')}${it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações', 'Fundo, cores, frases, avisos')}
@@ -2315,7 +2315,7 @@ function vAnalises(aba) {
 }
 
 /* ---------- roteador ---------- */
-const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
+const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), liberacoes: () => CONTAS.vLiberacoes(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
 const MODO = new URLSearchParams(location.search).get('w'), WID = new URLSearchParams(location.search).get('id') || '';
 function render() {
   const app = $('#app');
@@ -2339,7 +2339,7 @@ function render() {
   render();
   // pop-up do dia de revisão: pra quem tem o Modo caveira, assim que entra no app
   if (!MODO && !CONTAS.portao() && (meuCaveira() || {}).id && diaRevisao(today()) && !cfg('rev_visto|' + today())) popRevisao();
-  window.addEventListener('hashchange', () => { fecharTudo(); if (location.hash === '#/usuarios') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { fecharTudo(); if (location.hash === '#/usuarios' || location.hash === '#/liberacoes') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', statusSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); redesenhar(); } });

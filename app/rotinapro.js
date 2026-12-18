@@ -6,7 +6,7 @@
    fech_cfg dia de fechamento · fech|<id> etapa · fechf|<mês>|<id> feita · fer_extra feriados da cidade
    rotpag|<id> aguardando · rotpman|<id> processo do manual. */
 const esc = s => e(s);
-const rotProOn = () => typeof CONTAS !== 'undefined' && CONTAS.ehDev();
+const rotProOn = () => typeof CONTAS !== 'undefined' && CONTAS.libera('rotinapro'); // liga na área Liberações (a desenvolvedora sempre vê)
 
 /* ---------- dias úteis ---------- */
 function rpPascoa(y) {
