@@ -732,3 +732,38 @@ button.pil-liga{width:100%;background:none;border:0;color:inherit;font:inherit;t
 .bib.on i{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 4px #140F11}
 .bib-pe{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));padding:10px 0}
 .bib-pe .btn:disabled{display:none}
+
+/* rotina profissional */
+.rplado{margin-bottom:12px}.rplado button{min-height:44px}.rplado button.on[data-v=w]{background:#3A86FF;color:#fff}
+.tabs button{flex:1;text-align:center;padding:9px 4px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mut);min-height:44px}
+.tabs button.on{background:var(--pri);color:var(--tx)}
+.rpsub.tabs button{font-size:12.5px;padding:9px 1px}
+.rli.rpw{--acc:#6EA8FF}
+.rpleg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:0 0 10px}.rpleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.rpvence{color:#FF4F5E;font-weight:600}
+.rpvencechip{background:rgba(255,79,94,.14);border-color:rgba(255,79,94,.5);color:#FF8A94;font-size:12px}
+.rpnota p{margin:6px 0 10px;white-space:pre-wrap}
+.rpseg{flex-wrap:wrap;margin:8px 0}.rpmes .chip{min-height:40px}
+.rpmes .rpn{margin-top:4px}.rpmes .rpn input{width:100%}
+.rpstep{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0}
+.rpstep button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;color:var(--tx)}
+.rpstep b{min-width:110px;text-align:center;font-size:20px}
+.rpraiz{margin-top:12px}.rpnome{background:none;border:0;color:var(--tx);font:inherit;text-align:left;padding:10px 0;flex:1;min-width:0;min-height:44px}
+.rpnome.grande{font-size:18px;font-weight:700;display:block;width:100%;padding:4px 0}
+.rpno{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:48px}
+.rpno.feito .rpnome{text-decoration:line-through;opacity:.5}
+.rpset{width:28px;height:44px;flex:none;background:none;border:0;color:var(--mut);font-size:22px;transition:.18s}.rpset.on{transform:rotate(90deg)}
+.rpck{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #FF4F5E;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#04251B;background:none}
+.rpck.on{background:var(--pos);border-color:var(--pos)}
+button.rpck{position:relative}button.rpck::after{content:"";position:absolute;inset:-10px}
+.rpcnt{font-size:12px;color:var(--mut);padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.06);flex:none}
+.rpadd{display:block;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;border-top:1px dashed var(--line);color:var(--mut);font-size:13px;min-height:44px;padding:0 4px}
+.rpg{padding:0 14px}.rpg>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:56px}
+.rpg>summary::-webkit-details-marker{display:none}.rpg summary small{display:block;color:var(--mut);font-size:12px}
+.rpg .seta{font-style:normal;font-size:24px;color:var(--mut);transition:.18s}.rpg[open] .seta{transform:rotate(90deg)}
+.rpag{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.rpag .rtx{min-height:44px}.rpag3{display:flex;gap:6px;flex-wrap:wrap}.rpag3 .btn{flex:1;min-height:44px;white-space:nowrap}
+.rpag>.btn{align-self:flex-start;min-height:44px}
+.rppassos{margin:4px 0 0;padding-left:22px}.rppassos li{margin:8px 0;line-height:1.4}
+.rpbusca{width:100%;margin-bottom:12px}
+.rpfd{border-top:1px solid var(--line);padding:10px 0}.rpfd3{display:grid;grid-template-columns:.8fr 1.6fr .8fr;gap:6px;margin-top:8px}.rpfd3 .btn{min-height:44px;padding:0 6px}

@@ -56,7 +56,9 @@ function linhaRotina(i, ds) {
     ${ds > hoje ? '' : `${ok ? '' : `<button class="impb rimpb ${imp ? 'on' : ''}" data-act="impAbrir" data-id="${e(i.id)}" data-d="${ds}" aria-label="Registrar imprevisto"><i>!</i></button>`}
     <button class="ck mini ${ok ? 'on' : ''}" style="--c:${ok ? 'var(--pos)' : '#FF4F5E'}" data-act="rotCheck" data-id="${e(i.id)}" data-d="${ds}" aria-label="Marcar"><i>✓</i></button>`}</div>`;
 }
-function abaRotina() {
+// com o acesso de desenvolvedora, a Rotina ganha o seletor Pessoal | Profissional (rotinapro.js)
+const abaRotina = () => typeof rotProOn === 'function' && rotProOn() ? abaRotinaPro() : abaRotinaP();
+function abaRotinaP() {
   const hoje = today(), dia = ST.rotDia || DOW[parse(hoje).getDay()], ds = rotDataDe(dia);
   const todos = rotItens(), lista = todos.filter(i => rotNoDia(i, ds)), nf = lista.filter(i => rotFeito(i, ds)).length;
   const c = rotCfg();
