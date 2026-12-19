@@ -767,3 +767,17 @@ button.rpck{position:relative}button.rpck::after{content:"";position:absolute;in
 .rppassos{margin:4px 0 0;padding-left:22px}.rppassos li{margin:8px 0;line-height:1.4}
 .rpbusca{width:100%;margin-bottom:12px}
 .rpfd{border-top:1px solid var(--line);padding:10px 0}.rpfd3{display:grid;grid-template-columns:.8fr 1.6fr .8fr;gap:6px;margin-top:8px}.rpfd3 .btn{min-height:44px;padding:0 6px}
+/* rotina profissional · eventos */
+.rpsub.tabs button{font-size:12px}
+.rpevres{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rpevres b{font-size:20px}.rpevres span{font-size:13px;color:var(--mut)}
+.rpev{display:flex;flex-direction:column;gap:10px;padding:14px 12px 14px 16px}
+.rpevh{display:flex;align-items:center;gap:8px}.rpevh .rtx{min-height:44px}
+.rpevh .chip{flex:none;font-size:12px;font-weight:600;padding:5px 10px}
+.rpevon{border-color:#3A86FF;background:rgba(58,134,255,.16)}
+.rpevoff{color:var(--mut)}
+.rpevok{border-color:var(--pos);color:var(--pos)}
+.rpband{display:flex;gap:4px;height:10px;margin-right:4px}
+.rpbseg{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.rpbseg i{display:block;height:100%;border-radius:5px}
+.rpev.prox .rpbseg{background:rgba(217,195,160,.35)}
+.rpevf{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);margin-right:4px}

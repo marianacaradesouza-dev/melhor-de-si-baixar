@@ -48,15 +48,30 @@ function rpData(mes, p, fer) {
 }
 const RP_MODOS = [['dia', 'Dia do mês'], ['util', 'Dia útil'], ['ultimo', 'Último dia útil'], ['sem', 'Semana do mês']];
 const rpModoTxt = p => p.modo === 'ultimo' ? 'último dia útil' : p.modo === 'util' ? 'dia útil ' + p.n : p.modo === 'sem' ? 'semana ' + p.n : 'dia ' + p.n;
-const rpMesTxt = m => m.ini.modo === m.fim.modo && m.ini.modo !== 'ultimo' ? rpModoTxt(m.ini) + ' → ' + m.fim.n : rpModoTxt(m.ini) + ' → ' + rpModoTxt(m.fim);
+const rpMesTxt = m => (m.ini.modo === m.fim.modo && m.ini.modo !== 'ultimo' ? rpModoTxt(m.ini) + ' → ' + m.fim.n : rpModoTxt(m.ini) + ' → ' + rpModoTxt(m.fim)) + (m.sig ? ' do mês seguinte' : '');
 
 /* ---------- itens ---------- */
 const rpItens = () => T('Config').filter(r => String(r.chave).startsWith('rotp|')).map(r => { const v = lerJson(r.valor, null); return v && v.n ? Object.assign({ rep: 'uteis' }, v, { id: String(r.chave).slice(5) }) : null; }).filter(Boolean);
 const rpItem = id => rpItens().find(i => i.id === id);
-const rpChaveFeito = (i, ds) => 'rotpf|' + (i.rep === 'mes' ? ds.slice(0, 7) : ds) + '|' + i.id;
+// o "feito" de item mensal vale pro ciclo inteiro e fica no mês em que o ciclo começa (dia 20 → dia 2 do mês seguinte conta como um só)
+const rpChaveFeito = (i, ds) => 'rotpf|' + (i.rep === 'mes' ? (i.m ? rpJanela(i, ds)[2] : ds.slice(0, 7)) : ds) + '|' + i.id;
 const rpFeito = (i, ds) => B(cfg(rpChaveFeito(i, ds)));
 const rpMarcar = (i, ds, v) => setCfg(rpChaveFeito(i, ds), v ? '1' : '0');
-function rpJanela(i, ds) { const mes = ds.slice(0, 7), a = rpData(mes, i.m.ini, i.m.fer), b = rpData(mes, i.m.fim, i.m.fer); return [a, b < a ? a : b]; }
+const rpMesMais = (mes, k) => { const [y, m] = mes.split('-').map(Number); return ymd(new Date(y, m - 1 + k, 1)).slice(0, 7); };
+// janela [começo, fim] do ciclo que começa no mês `mes`; com m.sig o fim cai no mês seguinte
+function rpJanMes(i, mes) { const a = rpData(mes, i.m.ini, i.m.fer), b = rpData(i.m.sig ? rpMesMais(mes, 1) : mes, i.m.fim, i.m.fer); return [a, b < a ? a : b, mes]; }
+// a janela que vale pro dia: a que contém o dia; senão a mais recente que já terminou; senão a do mês
+function rpJanela(i, ds) {
+  const mes = ds.slice(0, 7), js = (i.m.sig ? [rpMesMais(mes, -1), mes] : [mes]).map(x => rpJanMes(i, x));
+  return js.find(j => ds >= j[0] && ds <= j[1]) || js.filter(j => j[1] < ds).pop() || js[js.length - 1];
+}
+// "dia 2 de 3" do evento (conta dia útil quando começo e fim são em dia útil, senão conta dia corrido)
+function rpPos(i, ds) {
+  const [a, b] = rpJanela(i, ds); if (ds < a || ds > b) return null;
+  const util = i.m.ini.modo !== 'dia' && i.m.fim.modo !== 'dia'; let k = 0, n = 0;
+  for (let x = a; x <= b; x = addDays(x, 1)) { if (util && !rpUtil(x)) continue; n++; if (x <= ds) k++; }
+  return n ? { k: Math.max(k, 1), n } : null;
+}
 // 'on' = aparece no dia; 'atrasado' = passou do fim do mês e ainda não foi feito
 function rpEstado(i, ds) {
   if (cfg('rotpsk|' + ds + '|' + i.id) === '1') return '';
@@ -73,8 +88,8 @@ function rpEstado(i, ds) {
 }
 const rpNoDia = (i, ds) => !!rpEstado(i, ds);
 function rpSub(i, ds) {
-  const est = rpEstado(i, ds), imp = imprevisto(i.id, ds);
-  const rep = i.rep === 'mes' && i.m ? 'Todo mês · ' + rpMesTxt(i.m) : i.rep === 'todo' ? 'Todo dia' : i.rep === 'escolher' ? (i.d || []).map(d => DOWL[d].slice(0, 3)).join(', ') : 'Todo dia útil';
+  const est = rpEstado(i, ds), imp = imprevisto(i.id, ds), pos = i.rep === 'mes' && i.m ? rpPos(i, ds) : null;
+  const rep = i.rep === 'mes' && i.m ? (pos ? `Evento · dia ${pos.k} de ${pos.n}` : 'Todo mês · ' + rpMesTxt(i.m)) : i.rep === 'todo' ? 'Todo dia' : i.rep === 'escolher' ? (i.d || []).map(d => DOWL[d].slice(0, 3)).join(', ') : 'Todo dia útil';
   const venc = i.rep === 'mes' && i.m && !rpFeito(i, ds) ? (est === 'atrasado' ? '<span class="rpvence">Atrasado</span>' : est === 'on' && rpJanela(i, ds)[1] === ds ? '<span class="rpvence">Vence hoje</span>' : '') : '';
   return [esc(rep), est === 'veio' ? 'veio de ontem' : '', venc, imp ? `<span class="rimp">! ${esc(imp.c)}</span>` : ''].filter(Boolean).join(' · ');
 }
@@ -93,13 +108,14 @@ function abaRotinaPro() {
   const seg = `<div class="seg rplado">${[['tudo', 'Tudo'], ['p', 'Pessoal'], ['w', 'Profissional']].map(([v, n]) => `<button class="${v === lado ? 'on' : ''}" data-act="rpLado" data-v="${v}" aria-pressed="${v === lado}">${n}</button>`).join('')}</div>`;
   if (lado === 'p') return seg + abaRotinaP();
   if (lado === 'tudo') return seg + rpHoje(true);
-  const subs = `<div class="tabs cinco rpsub">${[['hoje', 'Hoje'], ['fech', 'Fechamento'], ['ag', 'Aguardando'], ['man', 'Manual']].map(([v, n]) => `<button class="${v === sub ? 'on' : ''}" data-act="rpSub" data-v="${v}">${n}</button>`).join('')}</div>`;
-  return seg + subs + (sub === 'fech' ? rpFech() : sub === 'ag' ? rpAg() : sub === 'man' ? rpMan() : rpHoje(false));
+  const subs = `<div class="tabs cinco rpsub">${[['hoje', 'Hoje'], ['ev', 'Eventos'], ['fech', 'Fechamento'], ['ag', 'Aguardando'], ['man', 'Manual']].map(([v, n]) => `<button class="${v === sub ? 'on' : ''}" data-act="rpSub" data-v="${v}">${n}</button>`).join('')}</div>`;
+  return seg + subs + (sub === 'ev' ? rpEventos() : sub === 'fech' ? rpFech() : sub === 'ag' ? rpAg() : sub === 'man' ? rpMan() : rpHoje(false));
 }
 
 function rpHoje(misto) {
-  const hoje = today(), dia = ST.rotDia || DOW[parse(hoje).getDay()], ds = rotDataDe(dia);
-  const chips = `<div class="rdias">${ROT_SEM.map(([d, n]) => `<button class="chip ${d === dia ? 'on' : ''}" data-act="rotDia" data-v="${d}">${n}</button>`).join('')}</div>`;
+  // no Profissional o dia é só o de hoje, em lista de tarefas (sem a faixa Seg a Dom); em "Tudo" a faixa continua
+  const hoje = today(), dia = misto ? (ST.rotDia || DOW[parse(hoje).getDay()]) : DOW[parse(hoje).getDay()], ds = misto ? rotDataDe(dia) : hoje;
+  const chips = misto ? `<div class="rdias">${ROT_SEM.map(([d, n]) => `<button class="chip ${d === dia ? 'on' : ''}" data-act="rotDia" data-v="${d}">${n}</button>`).join('')}</div>` : '';
   const w = rpItens().filter(i => rpNoDia(i, ds)).map(i => ({ w: 1, i }));
   const p = misto ? rotItens().filter(i => rotNoDia(i, ds)).map(i => ({ w: 0, i })) : [];
   const lista = p.concat(w).sort((a, b) => a.i.h.localeCompare(b.i.h) || a.i.n.localeCompare(b.i.n));
@@ -119,28 +135,73 @@ function rpHoje(misto) {
 }
 const rpCfg = () => Object.assign({ fechar: true, hora: '18:00' }, lerJson(cfg('rotp_cfg'), {}));
 
+/* ---------- eventos: processos com começo e fim, que se repetem todo mês ---------- */
+const rpDifDias = (x, y) => Math.round((parse(y) - parse(x)) / 864e5);
+// onde o evento está hoje: 'on' em andamento · 'atrasado' passou do fim sem fazer · 'prox' ainda vai começar (ou já foi feito e espera o próximo ciclo)
+function rpEvInfo(i, ds) {
+  const [a, b, mes] = rpJanela(i, ds), est = rpEstado(i, ds);
+  if (ds >= a && ds <= b) return { st: 'on', a, b, pos: rpPos(i, ds), feito: rpFeito(i, ds) };
+  if (est === 'atrasado') return { st: 'atrasado', a, b, feito: false };
+  if (ds < a) return { st: 'prox', a, b, feito: false };
+  const [a2, b2] = rpJanMes(i, rpMesMais(mes, 1));
+  return { st: 'prox', a: a2, b: b2, feito: false, depois: true };
+}
+// faixa do começo ao fim; se atravessa a virada do mês, vira duas partes (com um vão no meio)
+function rpFaixa(a, b, ds, cor) {
+  const tot = rpDifDias(a, b) + 1, passou = Math.max(0, Math.min(tot, rpDifDias(a, ds) + 1));
+  const parte = (flex, de, ate) => { const n = ate - de, f = n > 0 ? Math.max(0, Math.min(n, passou - de)) / n : 0; return `<div class="rpbseg" style="flex:${flex}"><i style="width:${Math.round(f * 100)}%;background:${cor}"></i></div>`; };
+  if (a.slice(0, 7) === b.slice(0, 7)) return `<div class="rpband">${parte(1, 0, tot)}</div>`;
+  const d1 = rpDifDias(a, rpFimMes(a.slice(0, 7))) + 1;
+  return `<div class="rpband">${parte(d1, 0, d1)}${parte(Math.max(1, tot - d1), d1, tot)}</div>`;
+}
+function rpEvCard(i, ds) {
+  const x = rpEvInfo(i, ds), ult = x.st === 'on' && x.pos && x.pos.k === x.pos.n;
+  const chip = x.feito ? '<span class="chip rpevok">feito</span>'
+    : x.st === 'atrasado' ? '<span class="chip rpvencechip">atrasado</span>'
+    : x.st === 'on' ? (ult ? `<span class="chip rpvencechip">último dia</span>` : `<span class="chip rpevon">${x.pos ? 'dia ' + x.pos.k + ' de ' + x.pos.n : 'em andamento'}</span>`)
+    : `<span class="chip rpevoff">começa ${dm(x.a)}</span>`;
+  const cor = x.st === 'atrasado' ? '#FF4F5E' : x.feito ? 'var(--pos)' : '#3A86FF';
+  const faixa = x.st === 'on' || x.st === 'atrasado' ? rpFaixa(x.a, x.b, x.st === 'atrasado' ? x.b : ds, cor) : rpFaixa(x.a, x.b, addDays(x.a, -1), cor);
+  return `<div class="card rpev ${x.st}"><div class="rpevh"><button class="rtx" data-act="rpEditar" data-id="${esc(i.id)}"><span><span class="rn">${esc(i.n)}</span><small>Todo mês · ${esc(rpMesTxt(i.m))}</small></span></button>${chip}</div>
+    ${faixa}<div class="rpevf"><span>Começa · ${dm(x.a)}</span><span>Termina · ${dm(x.b)}</span></div></div>`;
+}
+function rpEventos() {
+  const hoje = today(), l = rpItens().filter(i => i.rep === 'mes' && i.m).map(i => ({ i, x: rpEvInfo(i, hoje) }));
+  const andamento = l.filter(y => y.x.st !== 'prox').sort((p, q) => p.x.b.localeCompare(q.x.b) || p.i.n.localeCompare(q.i.n));
+  const depois = l.filter(y => y.x.st === 'prox').sort((p, q) => p.x.a.localeCompare(q.x.a) || p.i.n.localeCompare(q.i.n));
+  const resumo = l.length ? `<div class="card rpevres"><b>${plural(andamento.length, 'em andamento', 'em andamento')}</b><span>· ${depois.length} ${depois.length === 1 ? 'ainda vai começar' : 'ainda vão começar'}</span></div>` : '';
+  return resumo
+    + (andamento.length ? `<div class="lbl">Em andamento</div>${andamento.map(y => rpEvCard(y.i, hoje)).join('')}` : '')
+    + (depois.length ? `<div class="lbl">Ainda vão começar</div>${depois.map(y => rpEvCard(y.i, hoje)).join('')}` : '')
+    + (l.length ? '' : vazio('Evento é um processo com começo e fim que se repete todo mês, como o fechamento: começa dia 20 e termina dia 2 do mês seguinte. Crie o primeiro aqui.'))
+    + `<button class="btn ghost full" data-act="rpEvNovo">+ Novo evento</button>
+    <p class="xs mut" style="margin:12px 0 16px">Nos dias do evento, ele aparece como tarefa em Hoje.</p>`;
+}
+
 /* ---------- novo item / editar ---------- */
 function folhaRpItem(i) {
-  const x = i || { n: '', h: '', rep: 'uteis', d: [], m: { ini: { modo: 'util', n: 3 }, fim: { modo: 'util', n: 5 }, fer: 'prox' } };
+  const ed = !!(i && i.id), x = i || { n: '', h: '', rep: 'uteis', d: [], m: { ini: { modo: 'util', n: 3 }, fim: { modo: 'util', n: 5 }, fer: 'prox' } };
   const m = x.m || { ini: { modo: 'util', n: 3 }, fim: { modo: 'util', n: 5 }, fer: 'prox' };
   const seg = (act, lista, atual) => `<div class="rseg rpseg">${lista.map(([v, n]) => `<button type="button" class="chip ${v === atual ? 'on' : ''}" data-act="${act}" data-v="${v}">${n}</button>`).join('')}</div>`;
   const dias = x.d && x.d.length ? x.d : ROT_UTEIS;
   const cartao = (pre, titulo, p) => `<div class="card rpmes"><div class="xs mut">${titulo}</div><input type="hidden" name="${pre}_modo" value="${p.modo}">
     ${seg('rpModo', RP_MODOS.map(([v, n]) => [pre + ':' + v, n]), pre + ':' + p.modo)}
     <div class="rpn" ${p.modo === 'ultimo' ? 'hidden' : ''}><label class="f">${p.modo === 'sem' ? 'Semana número' : p.modo === 'util' ? 'Dia útil número' : 'Dia'}</label><input type="number" inputmode="numeric" name="${pre}_n" min="1" max="31" value="${esc(p.n || 1)}"></div></div>`;
-  folha(`<h2>${i ? 'Editar item' : 'Novo na rotina'} · profissional</h2><form onsubmit="return false" data-rp>
+  folha(`<h2>${ed ? 'Editar item' : 'Novo na rotina'} · profissional</h2><form onsubmit="return false" data-rp>
   <label class="f">Nome</label><input name="n" maxlength="60" value="${esc(x.n)}" placeholder="Ex.: Rodar Processar_faturamento">
   <label class="f">Repetir</label><input type="hidden" name="rep" value="${x.rep}">
   ${seg('rpRep', [['uteis', 'Todo dia útil'], ['todo', 'Todo dia'], ['escolher', 'Escolher dias'], ['mes', 'Todo mês']], x.rep)}
   <div class="chips rdesc" data-so="escolher" ${x.rep === 'escolher' ? '' : 'hidden'}>${ROT_SEM.map(([d, n]) => `<button type="button" class="chip big-chip ${dias.includes(d) ? 'on' : ''}" data-act="rpPickDia" data-v="${d}">${n}</button>`).join('')}</div>
   <div data-so="mes" ${x.rep === 'mes' ? '' : 'hidden'}>
     ${cartao('ini', 'COMEÇA NO', m.ini)}${cartao('fim', 'TERMINA NO', m.fim)}
-    <p class="xs mut">Aparece na Rotina do começo ao fim, de cada mês. No último dia, se ainda não estiver feito, fica em vermelho como "Vence hoje".</p>
+    <label class="f">O fim é no</label><input type="hidden" name="sig" value="${m.sig ? '1' : '0'}">
+    ${seg('rpSig', [['0', 'Mesmo mês'], ['1', 'Mês seguinte']], m.sig ? '1' : '0')}
+    <p class="xs mut">Aparece na Rotina do começo ao fim, de cada mês. Se começa dia 20 e termina dia 2, escolha "Mês seguinte". No último dia, se ainda não estiver feito, fica em vermelho como "Vence hoje".</p>
     <label class="f">Se o dia cair em fim de semana ou feriado</label><input type="hidden" name="fer" value="${m.fer || 'prox'}">
     ${seg('rpFer', [['prox', 'Próximo dia útil'], ['ant', 'Dia útil anterior']], m.fer || 'prox')}</div>
   <div class="grid2"><div><label class="f">Início</label><input type="time" name="h" value="${esc(x.h)}"></div><div><label class="f">Fim (opcional)</label><input type="time" name="fim" value="${esc(x.fim || '')}"></div></div>
   </form><div style="height:16px"></div><button class="btn full" data-act="rpSalvar" data-id="${esc(x.id || '')}">Salvar</button>
-  ${i ? `<div style="height:8px"></div><button class="btn danger full" data-act="rpTirar" data-id="${esc(x.id)}">Tirar da rotina</button>` : ''}`);
+  ${ed ? `<div style="height:8px"></div><button class="btn danger full" data-act="rpTirar" data-id="${esc(x.id)}">Tirar da rotina</button>` : ''}`);
 }
 
 /* ---------- fechamento mensal com etapas dentro de etapas ---------- */
@@ -293,6 +354,8 @@ const RP_ACT = {
   rpRep: (d, el) => { const f = rotEscolher(el, 'rep'); f.querySelector('[data-so=escolher]').hidden = d.v !== 'escolher'; f.querySelector('[data-so=mes]').hidden = d.v !== 'mes'; },
   rpPickDia: (d, el) => el.classList.toggle('on'),
   rpFer: (d, el) => rotEscolher(el, 'fer'),
+  rpSig: (d, el) => rotEscolher(el, 'sig'),
+  rpEvNovo: () => folhaRpItem({ n: '', h: '', rep: 'mes', d: [] }),
   rpModo: (d, el) => { const [pre, v] = d.v.split(':'), f = el.closest('form'); f.elements[pre + '_modo'].value = v; el.parentElement.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el)); const box = el.closest('.rpmes'), n = box.querySelector('.rpn'); n.hidden = v === 'ultimo'; n.querySelector('label').textContent = v === 'sem' ? 'Semana número' : v === 'util' ? 'Dia útil número' : 'Dia'; },
   rpSalvar: d => {
     const f = formDados(), n = (f.n || '').trim();
@@ -305,8 +368,9 @@ const RP_ACT = {
     if (f.rep === 'mes') {
       const P = (pre) => { const modo = f[pre + '_modo'] || 'util', max = modo === 'util' ? 23 : modo === 'sem' ? 5 : 31; return { modo, n: modo === 'ultimo' ? 0 : Math.max(1, Math.min(max, Math.round(+f[pre + '_n']) || 1)) }; };
       v.m = { ini: P('ini'), fim: P('fim'), fer: f.fer || 'prox' };
+      if (f.sig === '1') v.m.sig = 1;
       const ref = today().slice(0, 7);
-      if (rpData(ref, v.m.fim, v.m.fer) < rpData(ref, v.m.ini, v.m.fer)) return toast('O fim precisa vir depois do começo, no mesmo mês');
+      if (!v.m.sig && rpData(ref, v.m.fim, v.m.fer) < rpData(ref, v.m.ini, v.m.fer)) return toast('O fim precisa vir depois do começo, no mesmo mês. Se termina no mês seguinte, escolha "Mês seguinte"');
     }
     const antes = d.id ? lerJson(cfg('rotp|' + d.id), {}) : {};
     v.desde = antes.desde || today();
