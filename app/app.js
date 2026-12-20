@@ -80,7 +80,7 @@ function toast(msg) {
 }
 
 /* ---------- banco local ---------- */
-const LS = 'msw_db_v1', LSC = 'msw_conn';
+const LS = 'ms_db_v1', LSC = 'ms_conn';
 let DB = carregar();
 function carregar() {
   try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.t) { d.outbox = d.outbox || []; d.meta = d.meta || {}; return d; } } catch (err) { }
@@ -180,7 +180,7 @@ function redesenhar() {
 }
 
 /* ---------- imagens (ficam no cache do celular + Drive) ---------- */
-const IMGC = 'msw-img', imgMem = {};
+const IMGC = 'ms-img', imgMem = {};
 const temCache = () => 'caches' in window;
 const imgKey = ref => '/__img/' + encodeURIComponent(ref);
 async function imgUrl(ref) {
@@ -654,7 +654,7 @@ async function fotoAutor(n) {
   if (/^M\.?S\.?$/i.test(n)) return imgUrl(pf('foto_url'));
   const titulo = n in APELIDOS ? APELIDOS[n] : n;
   if (semFoto(titulo)) return '';
-  let cache = {}; try { cache = JSON.parse(localStorage.getItem('msw_autores')) || {}; } catch (err) { }
+  let cache = {}; try { cache = JSON.parse(localStorage.getItem('ms_autores')) || {}; } catch (err) { }
   if (titulo in cache) return cache[titulo];
   try {
     let url = '';
@@ -663,7 +663,7 @@ async function fotoAutor(n) {
       const pg = Object.values((j.query || {}).pages || {})[0] || {};
       if (pg.thumbnail) { url = pg.thumbnail.source; break; }
     }
-    cache[titulo] = url; try { localStorage.setItem('msw_autores', JSON.stringify(cache)); } catch (err) { }
+    cache[titulo] = url; try { localStorage.setItem('ms_autores', JSON.stringify(cache)); } catch (err) { }
     return url;
   } catch (err) { return ''; }
 }
@@ -1509,7 +1509,7 @@ function vContagem() {
 function abrirMenu() {
   const nome = pf('nome') || 'Seu nome', foto = pf('foto_url');
   const it = (h, i, t, s) => `<a class="it" href="#/${h}"><span>${i}</span><div>${t}${s ? `<small>${s}</small>` : ''}</div></a>`;
-  const grupo = (id, ic, titulo, sub, itens, aberta) => `<details class="mgrupo" data-menu="${id}" ${dobraAberta(id, aberta, 'msw_menu') ? 'open' : ''}><summary class="it"><span>${ic}</span><div>${titulo}<small>${sub}</small></div><i class="seta">›</i></summary><div class="msub">${itens}</div></details>`;
+  const grupo = (id, ic, titulo, sub, itens, aberta) => `<details class="mgrupo" data-menu="${id}" ${dobraAberta(id, aberta, 'ms_menu') ? 'open' : ''}><summary class="it"><span>${ic}</span><div>${titulo}<small>${sub}</small></div><i class="seta">›</i></summary><div class="msub">${itens}</div></details>`;
   const categorias = [['inicio', 'O seu dia'], ['saude', 'Treinos, alimentação, água e rotina'], ['evolucao', 'Projetos, metas e hábitos'], ['estudos', 'Trilha, revisão e anotações'], ['financas', 'Gastos, cartões e caixinhas'], ['analises', 'Hábitos, saúde, evolução e finanças']]
     .map(([k, s]) => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0], s)).join('');
   const nPed = pedidos().filter(p => !p.ok).length;
@@ -2315,7 +2315,7 @@ function vAnalises(aba) {
 }
 
 /* ---------- roteador ---------- */
-const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), liberacoes: () => CONTAS.vLiberacoes(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
+const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, processo: vProcesso, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), liberacoes: () => CONTAS.vLiberacoes(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
 const MODO = new URLSearchParams(location.search).get('w'), WID = new URLSearchParams(location.search).get('id') || '';
 function render() {
   const app = $('#app');

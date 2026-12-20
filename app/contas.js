@@ -1,8 +1,8 @@
 /* Contas: cada pessoa com a sua senha. Os dados saem do celular já embaralhados.
    Só liga quando existe o endereço do servidor; sem isso o app funciona como sempre. */
 const CONTAS_PADRAO = 'https://script.google.com/macros/s/AKfycbxzPmCrNHpul9G9HFi3NdxwKFEhO2dwwZLg2anIStQwmnezCW49TCysDCIcAcVvaoAmmA/exec';
-const CONTAS_URL = localStorage.getItem('msw_contas_url') || CONTAS_PADRAO;
-const CONTA_LS = 'msw_conta', CONTRATO_V = '4';
+const CONTAS_URL = localStorage.getItem('ms_contas_url') || CONTAS_PADRAO;
+const CONTA_LS = 'ms_conta', CONTRATO_V = '4';
 const DONA = 'dona@melhordesi.local'; // conta da desenvolvedora: sem plano e fora da lista de usuários
 const CHAVE_DEV = /^[0-9a-f]{32}$/i;
 const CONTRATO_TITULO = 'Termo de Responsabilidade';
@@ -104,7 +104,7 @@ const CONTAS = (() => {
   const MSG = { pagador: 'Escreve o nome de quem pagou.', pix: 'Confira a chave, o nome, a cidade e o valor.', rede: 'Sem internet agora. Tenta de novo.', senha: 'E-mail ou senha não batem.', existe: 'Esse e-mail já tem conta. Toque em "Já tenho conta".', email: 'Confere o e-mail.', espere: 'Muitas tentativas. Espera 15 minutos.', chave: 'Chave errada.', antigo: 'O app antigo não respondeu. Confira a chave.', dona: 'Senha não bate.', acao: 'Falta atualizar o servidor.', grande: 'Seus dados ficaram grandes demais (muitas fotos).', versao: 'Os dados mudaram no servidor enquanto salvava.', interno: 'O servidor deu um erro.', formato: 'O servidor não aceitou o arquivo.', pagamento: 'A conta está sem plano ativo.' };
 
   /* ---------- pedidos de curso e o Modo caveira publicado ---------- */
-  const FILA_CURSOS = 'msw_cursos_fila';
+  const FILA_CURSOS = 'ms_cursos_fila';
   const filaCursos = () => lerJson(localStorage.getItem(FILA_CURSOS) || '', []);
   async function mandarCursos() {
     if (!ler()) return;
@@ -147,7 +147,7 @@ const CONTAS = (() => {
     moldeVez = Date.now();
     try {
       const j = await api('modelo', eu()); if (!j.modelo) return;
-      localStorage.setItem('msw_molde', j.modelo);
+      localStorage.setItem('ms_molde', j.modelo);
       if (aplicarMolde(lerJson(j.modelo, null))) redesenhar();
     } catch (err) { /* servidor antigo ou sem internet: fica o molde que já tem */ }
   }
@@ -305,10 +305,10 @@ const CONTAS = (() => {
     });
   }
   // a dona usa a própria sessão; a chave comprida não precisa ficar guardada no celular
-  const chaveAdmin = () => { const c = ler(); return c && c.dona ? 'dona:' + c.ficha : localStorage.getItem('msw_admin') || ''; };
+  const chaveAdmin = () => { const c = ler(); return c && c.dona ? 'dona:' + c.ficha : localStorage.getItem('ms_admin') || ''; };
   async function carregarUsuarios() {
     try { const j = await api('usuarios', { chave: chaveAdmin() }); admin = j.usuarios; pixAdmin = j.pix || null; recebido = j.recebido || []; libInfo = j.lib || null; erro = ''; }
-    catch (err) { erro = MSG[err] || 'Não deu certo.'; admin = null; if (err === 'chave') localStorage.removeItem('msw_admin'); }
+    catch (err) { erro = MSG[err] || 'Não deu certo.'; admin = null; if (err === 'chave') localStorage.removeItem('ms_admin'); }
     const c = ler(); if (c && c.dona && admin) guardar({ ...c, conferir: admin.filter(u => u.informou).length });
     render();
   }
@@ -440,7 +440,7 @@ const CONTAS = (() => {
         try {
           const sal = novoSal(), k = await derivar(s, sal);
           const j = await api('dona', { chave: chaveDev, sal, prova: k.prova });
-          chaveDev = ''; localStorage.removeItem('msw_admin'); localStorage.removeItem(LS); DB = carregar();
+          chaveDev = ''; localStorage.removeItem('ms_admin'); localStorage.removeItem(LS); DB = carregar();
           guardar({ email: DONA, senha: s, chave: k.chave, ficha: j.ficha, pagoAte: j.pagoAte, versao: j.versao, dona: true });
           fecharTudo(); manutencao(); semearFrases(); tela = 'oi'; location.hash = '#/inicio';
         } catch (err) { toast(MSG[err] || 'Não deu certo. Tenta de novo.'); throw err; }
@@ -521,7 +521,7 @@ const CONTAS = (() => {
         catch (err) { toast(MSG[err] || 'Não deu certo. Tenta de novo.'); throw err; }
       });
     },
-    ctChave: () => { const v = $('#fAdmin').chave.value.trim(); if (!v) return; localStorage.setItem('msw_admin', v); erro = ''; admin = null; render(); },
+    ctChave: () => { const v = $('#fAdmin').chave.value.trim(); if (!v) return; localStorage.setItem('ms_admin', v); erro = ''; admin = null; render(); },
     ctMes: d => { const u = admin.find(x => x.id === d.id), ate = maisUmMes(u.pagoAte); if (!confirm(`${u.email}: liberar até ${ate.split('-').reverse().join('/')}?`)) return; return fazer(async () => { await api('pago', { registrar: true, chave: chaveAdmin(), id: d.id, pagoAte: ate }); admin = null; await sync(); }); },
     ctCortar: d => { if (!confirm('Bloquear essa conta agora?')) return; return fazer(async () => { await api('pago', { chave: chaveAdmin(), id: d.id, pagoAte: addDays(today(), -1) }); admin = null; await sync(); }); },
     ctAcesso: d => fazer(async () => { await api('acesso', { chave: chaveAdmin(), id: d.id, campo: 'caveira', valor: d.v === '1' }); admin = null; await sync(); }),

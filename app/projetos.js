@@ -40,10 +40,10 @@ function criarModelo(f) {
 
 /* ---------- abre e fecha (lembra como ficou neste aparelho) ---------- */
 const guardado = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (err) { return {}; } };
-const dobraAberta = (k, padrao, onde = 'msw_dobra') => { const m = guardado(onde); return k in m ? !!m[k] : padrao; };
+const dobraAberta = (k, padrao, onde = 'ms_dobra') => { const m = guardado(onde); return k in m ? !!m[k] : padrao; };
 document.addEventListener('toggle', ev => {
   const d = ev.target; if (!d.dataset || !(d.dataset.dobra || d.dataset.menu)) return;
-  const onde = d.dataset.dobra ? 'msw_dobra' : 'msw_menu';
+  const onde = d.dataset.dobra ? 'ms_dobra' : 'ms_menu';
   try { localStorage.setItem(onde, JSON.stringify(Object.assign(guardado(onde), { [d.dataset.dobra || d.dataset.menu]: d.open }))); } catch (err) { }
   if (d.open) limitar7();
 }, true);
@@ -100,7 +100,7 @@ function folhaLink(pid, it) {
 /* ---------- Modo caveira (projeto sugerido) ---------- */
 const CAVEIRA = { nome: 'Modo caveira', emoji: '💀', cor: '#FF4D5E', desc: 'Meu compromisso de disciplina', tarefas: [] };
 // o molde que a desenvolvedora publicar substitui o de fábrica
-const caveiraMolde = () => Object.assign({}, CAVEIRA, lerJson(localStorage.getItem('msw_molde') || '', {}));
+const caveiraMolde = () => Object.assign({}, CAVEIRA, lerJson(localStorage.getItem('ms_molde') || '', {}));
 const meuCaveira = () => CONTAS.temCaveira() && (projetosVivos().find(p => cfg('sugerido|caveira') === p.id) || projetosVivos().find(p => /^modo caveira$/i.test(String(p.nome || '').trim())));
 const diasFeitos = id => new Set(T('Projetos_Checks').filter(c => c.projeto_id === id && c.item === 'dia' && B(c.feito)).map(c => String(c.data)));
 function seqAtual(id) { const f = diasFeitos(id), hoje = today(); let n = 0, d = f.has(hoje) ? hoje : addDays(hoje, -1); while (f.has(d) && n < 2000) { n++; d = addDays(d, -1); } return n; }

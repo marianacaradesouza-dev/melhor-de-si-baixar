@@ -225,10 +225,10 @@ function abrirAula(id) {
   }
   if (!chaves.length) return null;
   let i = 0;
-  try { const g = JSON.parse(localStorage.getItem('msw_aula_pos')); if (g && g.id === id && !ehRev(id)) i = Math.min(g.i, chaves.length - 1); } catch (err) { }
+  try { const g = JSON.parse(localStorage.getItem('ms_aula_pos')); if (g && g.id === id && !ehRev(id)) i = Math.min(g.i, chaves.length - 1); } catch (err) { }
   return { id, chaves, i, ok: {}, erradas: {}, ordem: {}, pop: null, fim: false, lado: 1 };
 }
-function guardaPosicao() { try { localStorage.setItem('msw_aula_pos', JSON.stringify(AULA.fim ? {} : { id: AULA.id, i: AULA.i })); } catch (err) { } }
+function guardaPosicao() { try { localStorage.setItem('ms_aula_pos', JSON.stringify(AULA.fim ? {} : { id: AULA.id, i: AULA.i })); } catch (err) { } }
 
 function barrasCarta(g) {
   const max = Math.max(...g.map(x => x[1]));
