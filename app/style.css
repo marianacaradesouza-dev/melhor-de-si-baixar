@@ -79,7 +79,7 @@ body{background:transparent}
 .dotcor{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
 .agdot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--mut);background:transparent;flex:none;padding:0}
 .agdot.on{border-color:var(--neg);background:var(--neg)}
-.tabs.prof a.on,.tabs a.prof.on{background:var(--prof)}
+.tabs.prof a.on,.tabs a.prof.on{background:linear-gradient(90deg,#1C39BB,#1F1B19)}
 .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
 .tabs a{flex:1;text-align:center;padding:9px 4px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mut)}
 .tabs a.on{background:var(--pri);color:var(--tx)}
@@ -121,7 +121,7 @@ body{background:transparent}
 .hab .nm{font-weight:600}
 .hab .st{font-size:12px;color:var(--mut);margin:1px 0 7px}
 .dots{display:flex;gap:6px}
-.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid #6E5458;display:block}
+.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);display:block}
 .dots i.f{background:var(--c);border-color:var(--c)}
 .dots i.x{opacity:.3}
 .dots i.cz,.cal button.cz{background:#8E8A86;border-color:#8E8A86}
@@ -151,6 +151,7 @@ body{background:transparent}
 .stats>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
 .stats b{display:block;font-size:22px;font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 .stats span{font-size:11.5px;color:var(--mut)}
+.stats .rec{display:block;margin-top:3px;font-size:10.5px;opacity:.85}
 .dsel{display:flex;gap:6px}
 .dsel button{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);font-weight:600}
 .dsel button.on{background:var(--pri);border-color:var(--pri)}
@@ -536,6 +537,7 @@ body.fora nav.bn{display:none}
 .fundo-claro .card.list.quad{background:none;backdrop-filter:none}
 .fundo-claro #app>.lbl,.fundo-claro #app>p,.fundo-claro #app>.empty,.fundo-claro #app>.hello,.fundo-claro #app>.rprog,.fundo-claro #app>.row,.fundo-claro #app>.prog{background:rgba(24,22,24,.66);border-radius:12px;padding:8px 12px;color:var(--tx)}
 .fundo-claro .top{background:rgba(16,14,16,.66)}
+.fundo-claro input,.fundo-claro select,.fundo-claro textarea{background:rgba(24,22,24,.22)}
 /* o topo deixa o fundo aparecer */
 .top{background:color-mix(in srgb,var(--bg) 35%,transparent)}
 

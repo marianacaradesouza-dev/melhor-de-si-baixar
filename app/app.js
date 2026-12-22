@@ -840,13 +840,14 @@ function vHabito(id) {
   const mes = ST.habMes[id] || today().slice(0, 7);
   const hoje = today();
   const noMes = T('Habitos_Registro').filter(r => r.habito_id === id && B(r.feito) && String(r.data).startsWith(mes)).length;
+  const noAno = T('Habitos_Registro').filter(r => r.habito_id === id && B(r.feito) && String(r.data).startsWith(hoje.slice(0, 4))).length;
   const freq = h.frequencia === 'semana' ? 'Dias: ' + String(h.dias_semana || '').split(',').map(d => DOWL[d.trim()] ? DOWL[d.trim()].slice(0, 3) : '').join(', ')
     : h.frequencia === 'vezes' ? `${porSemana(h)}x por semana` : 'Todo dia';
   return topo(h.nome, { voltar: true }) + `<div style="--c:${e(c)}">
   <div class="row" style="margin:4px 0 16px"><div class="tile" style="border-color:${e(c)};background:${tint(c)}">${e(h.emoji || '✨')}</div>
    <div class="sp"><h2>${e(h.nome)}</h2><div class="sm mut">${e(freq)}${horasDe(h.lembrete).length ? ' · notificação às ' + e(horasTxt(h.lembrete)) : ''}</div></div>
    <button class="btn sm ghost" data-act="editHabito" data-id="${e(id)}">Editar</button></div>
-  <div class="stats"><div><b>${sequencia(h)}</b><span>${porSemana(h) ? 'semanas seguidas' : 'sequência atual'}</span></div><div><b>${melhorSeq(h)}</b><span>${porSemana(h) ? 'melhor em semanas' : 'melhor sequência'}</span></div><div><b>${noMes}</b><span>feitos no mês</span></div></div>
+  <div class="stats"><div><b>${sequencia(h)}</b><span>${porSemana(h) ? 'semanas seguidas' : 'sequência atual'}</span><span class="rec">melhor: ${melhorSeq(h)}${porSemana(h) ? ' sem.' : ''}</span></div><div><b>${noAno}</b><span>feitos no ano</span></div><div><b>${noMes}</b><span>feitos no mês</span></div></div>
   <div class="card"><div class="mes"><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="-1">‹</button><b>${mesNome(mes)}</b><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="1">›</button></div>
   ${calendario(mes, ds => [feito(id, ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', doDia(h, ds) ? '' : 'x', cinza(id, ds) ? 'cz' : '', naofiz(id, ds) ? 'nf' : ''].join(' '), 'habDia', id)}
   <p class="xs mut" style="margin:12px 0 0">Esqueceu de marcar? Toque no dia que você fez. Toque de novo pra desmarcar.</p></div>
