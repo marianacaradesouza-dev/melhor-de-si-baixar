@@ -1219,9 +1219,9 @@ function vProjeto(id) {
   <div class="row" style="padding:0 6px;margin-bottom:12px">${tileProjeto(Object.assign({}, p, { icone: p.icone === 'capa' ? 'emoji' : p.icone }), 64)}
    <div class="sp" style="${p.capa_url || cfg('fundo|' + p.id) ? 'padding-top:30px' : ''}"><h1 style="font-size:22px">${e(p.nome)}</h1><div class="sm mut">${e(p.descricao || '')}</div></div></div>
   <div class="chips" style="margin-bottom:12px">${Object.keys(STATUS).map(s => `<button class="chip ${statusDe(p) === s ? 'on' : ''}" data-act="projStatus" data-id="${e(id)}" data-v="${s}">${STATUS[s]}</button>`).join('')}</div>
-  ${ehSugerido && typeof CONTAS !== 'undefined' && CONTAS.publicarMolde && CONTAS.ehDev() ? '<p class="xs mut">Este é o seu Modo caveira: as tarefas e a descrição vão pra quem escolher o sugerido. Reflexões e checks são só seus.</p>' : ''}
+  ${ehSugerido && typeof CONTAS !== 'undefined' && CONTAS.publicarMolde && CONTAS.ehDev() ? '<p class="xs mut">Este é o seu Modo caveira: as tarefas e a descrição vão pra quem escolher o sugerido. Reflexões são só suas.</p>' : ''}
   ${ehSugerido ? cardPilares() : ''}
-  ${p.modelo === 'desafio' ? `<div class="lbl">Check de hoje</div>
+  ${p.modelo === 'desafio' && !ehSugerido ? `<div class="lbl">Check de hoje</div>
    <div class="card" style="--c:${e(c)}"><div class="row"><div class="sp"><div class="big">${seq} ${seq === 1 ? 'dia' : 'dias'}</div><div class="sm mut">de sequência</div></div>
    <button class="ck ${chk(hoje) ? 'on' : ''}" style="width:60px;height:60px" data-act="projCheck" data-id="${e(id)}" data-d="${hoje}">✓</button></div>
    <div class="mes" style="margin-top:12px"><button class="ibtn" data-act="projMes" data-id="${e(id)}" data-n="-1">‹</button><b>${mesNome(mes)}</b><button class="ibtn" data-act="projMes" data-id="${e(id)}" data-n="1">›</button></div>
