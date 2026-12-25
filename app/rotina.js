@@ -104,7 +104,7 @@ function folhaRotina(i, noPilar) {
   <div class="grid2"><div><label class="f">Início</label><input type="time" name="h" value="${e(x.h)}"></div><div><label class="f">Fim</label><input type="time" name="fim" value="${e(x.fim || '')}"></div></div>
   ${so('rc', `<label class="f">Repetir</label><input type="hidden" name="rep" value="${rep}">${botoes('rotRep', [['todo', 'Todo dia'], ['uteis', 'Seg a sex'], ['escolher', 'Escolher']], rep)}
     <div class="chips rdesc" ${rep === 'escolher' ? '' : 'hidden'}>${ROT_SEM.map(([d, n]) => `<button type="button" class="chip big-chip ${dias.includes(d) ? 'on' : ''}" data-act="rotPickDia" data-v="${d}">${n}</button>`).join('')}</div>`)}
-  ${meuCaveira() ? `<details class="rmais" ${x.pilar ? 'open' : ''}><summary>Mais opções</summary><label class="f">Pilar (Modo caveira)</label>${picks('pilar', [['', 'Nenhum'], ...pilarChips()], pilar)}</details>` : ''}
+  ${meuCaveira() && pilaresOn() ? `<details class="rmais" ${x.pilar ? 'open' : ''}><summary>Mais opções</summary><label class="f">Pilar (Modo caveira)</label>${picks('pilar', [['', 'Nenhum'], ...pilarChips()], pilar)}</details>` : ''}
   </form><div style="height:16px"></div><button class="btn full" data-act="rotSalvar" data-id="${e(x.id || '')}">Salvar</button>
   ${i ? `<div style="height:8px"></div><button class="btn danger full" data-act="rotTirar" data-id="${e(x.id)}">Tirar da rotina</button>` : ''}`);
 }

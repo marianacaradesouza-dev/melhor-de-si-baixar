@@ -9,6 +9,10 @@ const PILAR_PEDRA = '#D9CBB0';
 const PILAR_FONTES = [['treinos', 'Treino do dia', 'corpo'], ['agua', 'Meta de água', 'corpo'], ['refeicoes', 'Plano de refeições', 'corpo'], ['estudos', 'Estudos no app', 'mente'], ['projetos', 'Check em qualquer projeto ou meta', 'mente']];
 const PILAR_PARADO = 90;
 
+// a caveira com os pilares ainda está em construção: a desenvolvedora liga pra ela em Liberações,
+// e os outros só veem quando ela liberar. Desligado, nada é apagado.
+const pilaresOn = () => typeof CONTAS === 'undefined' || CONTAS.ehDev() ? B(cfg('pilares_on')) : CONTAS.libera('pilares');
+
 // sempre 4 lugares; null é lugar vago
 function meusPilares() {
   const l = lerJson(cfg('pilares'), null);
@@ -231,6 +235,7 @@ function pilarResumo(p) {
   return p.fontes.length ? p.fontes.map(([n, a, b]) => `${e(n)} ${a} de ${b}`).join(' · ') : 'Toque no pincel pra ligar coisas a este pilar';
 }
 function cardPilares() {
+  if (!pilaresOn()) return '';
   const l = pilaresAgora();
   const din = l.find(p => p.dinheiro && p.dinheiro.quebrado && !p.dinheiro.morto);
   const linha = p => `<div class="li sm" style="align-items:flex-start"><b style="width:84px;flex:none">${e(p.nome)}</b><span class="sp mut">${pilarResumo(p)}</span></div>`;
@@ -243,7 +248,7 @@ function cardPilares() {
 
 /* Perfil: excluir e adicionar (não tem renomear) */
 function pilaresPerfil() {
-  if (!meuCaveira()) return '';
+  if (!meuCaveira() || !pilaresOn()) return '';
   return `<div class="lbl">Meus pilares · Modo caveira</div><div class="card list">${pilaresUsados().map(([id, nome]) =>
     `<div class="li"><i class="pil-cor" style="background:${e(cfg('pilar_cor|' + id) || PILAR_PEDRA)}"></i><b class="sp">${e(nome)}</b><button type="button" class="btn sm ghost" data-act="pilarExcluir" data-id="${e(id)}">Excluir</button></div>`).join('') || '<div class="li mut">Nenhum pilar.</div>'}</div>
   ${meusPilares().includes(null) ? '<button type="button" class="btn ghost full" data-act="pilarNovo" style="margin-top:8px">+ Adicionar pilar</button>' : ''}`;

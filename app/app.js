@@ -1587,7 +1587,7 @@ function folhaHabito(h) {
   <label class="f">Quando você faz</label>${picks('periodo', HAB_PERIODOS, h.periodo || (h.id ? '' : 'm'))}
   <label class="f">Horário (opcional)</label><input name="horario" type="time" value="${e(h.horario || '')}">
   <p class="xs mut" style="margin:6px 0 0">O hábito aparece na aba Rotina, nesse período.</p>
-  ${meuCaveira() ? `<label class="f">Pilar (Modo caveira)</label>${picks('pilar', pilarChips(), h.pilar || '')}` : ''}
+  ${meuCaveira() && pilaresOn() ? `<label class="f">Pilar (Modo caveira)</label>${picks('pilar', pilarChips(), h.pilar || '')}` : ''}
   ${campoHorarios(h.lembrete)}
   <div style="height:16px"></div><button class="btn full" data-act="salvarHabito" data-id="${e(h.id || '')}">${h.id ? 'Salvar' : 'Criar hábito'}</button></form>`);
 }

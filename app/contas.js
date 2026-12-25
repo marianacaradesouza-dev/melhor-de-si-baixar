@@ -341,6 +341,7 @@ const CONTAS = (() => {
   // todos: tem botão "todo mundo". legado: já vinha liberado pra todos e é bloqueado por pessoa (coluna própria no servidor)
   const RECURSOS = [
     { k: 'rotinapro', nome: 'Rotina profissional', desc: 'Seletor Pessoal e Profissional na Rotina: itens mensais, fechamento com etapas, Aguardando, Manual e fechamento do dia.', todos: true },
+    { k: 'pilares', nome: 'Caveira com os pilares', desc: 'Em construção. O desenho da caveira no Modo caveira, “Meus pilares” no Perfil e a escolha de pilar nos hábitos e na Rotina.', todos: true, meu: true },
     { k: 'caveira', nome: 'Modo caveira', desc: 'Já vem liberado pra todo mundo. Aqui você bloqueia quem não deve ver.', legado: true }
   ];
   document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.lib) d.open ? libAberta.add(d.dataset.lib) : libAberta.delete(d.dataset.lib); }, true);
@@ -359,14 +360,18 @@ const CONTAS = (() => {
         : `<button class="btn full" data-act="ctLibTodos" data-k="${f.k}" data-v="1">Liberar pra todo mundo</button>`) : '';
       const linhas = gente.map(u => { const on = liberadoPra(u, f);
         return `<div class="row" style="margin-top:8px">${numDe(u)}<b class="sp usu-email">${e(u.email)}</b><button class="btn sm ${on ? '' : 'ghost'}" data-act="${f.legado ? 'ctAcesso' : 'ctLib'}" data-k="${f.k}" data-id="${e(u.id)}" data-v="${on ? '0' : '1'}" aria-pressed="${on}">${on ? 'Liberado' : 'Bloqueado'}</button></div>`; }).join('');
+      // o "pra mim" fica no próprio app; liberar pros outros precisa que o servidor já conheça o recurso
+      const eu = f.meu ? `<button class="btn full ${pilaresOn() ? 'ghost' : ''}" data-act="ctPilares" data-v="${pilaresOn() ? '0' : '1'}" aria-pressed="${pilaresOn()}" style="margin-bottom:8px">${pilaresOn() ? 'Tirar do meu app' : 'Colocar no meu app'}</button>` : '';
+      if (f.meu && !(libInfo && libInfo.todos && f.k in libInfo.todos)) return `<div class="card libc"><div class="row"><b class="sp">${e(f.nome)}</b><span class="badge ${pilaresOn() ? 'ativo' : 'pausado'}">${pilaresOn() ? 'Só você' : 'Desligado'}</span></div>
+        <p class="mut sm" style="margin:6px 0 10px">${e(f.desc)}</p>${eu}<p class="mut sm" style="margin:0">Pra liberar pros outros, falta atualizar o servidor.</p></div>`;
       return `<div class="card libc"><div class="row"><b class="sp">${e(f.nome)}</b><span class="badge ${f.legado || todos || n ? 'ativo' : 'pausado'}">${e(estado)}</span></div>
-        <p class="mut sm" style="margin:6px 0 10px">${e(f.desc)}</p>${botao}
+        <p class="mut sm" style="margin:6px 0 10px">${e(f.desc)}</p>${eu}${botao}
         <details class="hist-d" data-lib="${f.k}" ${libAberta.has(f.k) ? 'open' : ''}><summary>Por pessoa (${gente.length})</summary>${linhas || '<p class="mut sm">Ninguém se cadastrou ainda.</p>'}</details></div>`;
     };
     return topo(T, { voltar: true }) + aviso()
-      + `<p class="mut sm">Você sempre vê tudo. Aqui você decide quando cada novidade chega nas outras pessoas.</p>`
+      + `<p class="mut sm">Aqui você decide quando cada novidade aparece pra você e pras outras pessoas.</p>`
       + (libInfo ? '' : '<div class="card"><b>Falta atualizar o servidor.</b><p class="mut sm" style="margin:6px 0 0">Enquanto isso, só o Modo caveira pode ser mexido por pessoa; a Rotina profissional continua só pra você.</p></div>')
-      + RECURSOS.filter(f => libInfo || f.legado).map(cartao).join('');
+      + RECURSOS.filter(f => libInfo || f.legado || f.meu).map(cartao).join('');
   }
   function cartaoInformou(u) {
     const dias = u.provisorio ? Math.round((parse(u.provisorio) - parse(today())) / 86400000) : -1;
@@ -525,6 +530,7 @@ const CONTAS = (() => {
     ctMes: d => { const u = admin.find(x => x.id === d.id), ate = maisUmMes(u.pagoAte); if (!confirm(`${u.email}: liberar até ${ate.split('-').reverse().join('/')}?`)) return; return fazer(async () => { await api('pago', { registrar: true, chave: chaveAdmin(), id: d.id, pagoAte: ate }); admin = null; await sync(); }); },
     ctCortar: d => { if (!confirm('Bloquear essa conta agora?')) return; return fazer(async () => { await api('pago', { chave: chaveAdmin(), id: d.id, pagoAte: addDays(today(), -1) }); admin = null; await sync(); }); },
     ctAcesso: d => fazer(async () => { await api('acesso', { chave: chaveAdmin(), id: d.id, campo: 'caveira', valor: d.v === '1' }); admin = null; await sync(); }),
+    ctPilares: d => { setCfg('pilares_on', d.v === '1' ? 'TRUE' : 'FALSE'); render(); },
     ctLib: d => fazer(async () => { await api('liberar', { chave: chaveAdmin(), id: d.id, campo: d.k, valor: d.v === '1' }); admin = null; await sync(); }),
     ctLibTodos: d => {
       const f = RECURSOS.find(x => x.k === d.k), lib = d.v === '1';

@@ -34,7 +34,7 @@ function agDecidir(k, nome, p) {
 const agEsquecer = k => apaga('Config', { chave: 'agp|' + k });
 const agFeitoChave = ev => 'agf|' + ev.d + '|' + ev.h + '|' + ev.k;
 const agFeito = ev => B(cfg(agFeitoChave(ev)));
-const agPendentes = () => meuCaveira() ? agPorNome().filter(ev => !agDecidido(ev.k)) : [];
+const agPendentes = () => meuCaveira() && pilaresOn() ? agPorNome().filter(ev => !agDecidido(ev.k)) : [];
 
 // o que o pilar conta: os eventos dele desde o dia da decisão (ou já marcados)
 const agendaNoPilar = p => agendaEventos().filter(ev => agPilarDe(ev.k) === p)
@@ -65,7 +65,7 @@ function agendaSecao(ds) {
   const titulo = '<div class="lbl">Agenda do celular</div>';
   if (!agendaOn()) return `${titulo}<div class="card"><p class="sm" style="margin:0 0 10px">Veja aqui os seus compromissos. O app só lê a agenda: não cria, não muda e não apaga nada.</p>
     <button type="button" class="btn full" data-act="agLigar">Ligar agenda</button></div>`;
-  const cav = !!meuCaveira(), hoje = today(), pend = agPendentes().length, lista = agendaEventos().filter(x => x.d === ds);
+  const cav = !!meuCaveira() && pilaresOn(), hoje = today(), pend = agPendentes().length, lista = agendaEventos().filter(x => x.d === ds);
   const linha = ev => {
     const ok = agFeito(ev), dado = `data-d="${ev.d}" data-h="${ev.h}" data-k="${ev.k}"`;
     const tag = !cav ? '' : !agDecidido(ev.k) ? 'pendente' : pilarNomeDe(agPilarDe(ev.k)) || 'Nenhum pilar';
