@@ -802,3 +802,38 @@ button.rpck{position:relative}button.rpck::after{content:"";position:absolute;in
 .rpcald.hj{border:1px solid var(--line)}
 .rpcald.on{background:var(--pri)}
 .rpcaldot{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%}
+
+/* ícones de linha fina */
+svg[viewBox="0 0 24 24"][stroke="currentColor"]{stroke-width:1.5}
+
+/* liga e desliga: todo checkbox vira chave, na cor do tema; o do termo segue como caixinha */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:46px;height:26px;margin:0;padding:0;border:0;border-radius:13px;background:#ffffff24;cursor:pointer;vertical-align:middle;transition:background .2s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#E9E3DA;box-shadow:0 1px 3px #0006;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--pri)}
+input[type=checkbox]:checked::after{transform:translateX(20px);background:#fff}
+input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.aceite input[type=checkbox]{width:22px;height:22px;border-radius:7px;border:1.5px solid #ffffff55;background:transparent}
+.aceite input[type=checkbox]:checked{border-color:var(--pri);background:var(--pri)}
+.aceite input[type=checkbox]::after{top:3px;left:7px;width:5px;height:10px;border-radius:0;background:none;box-shadow:none;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0}
+.aceite input[type=checkbox]:checked::after{transform:rotate(45deg);background:none;opacity:1}
+
+/* menu em roda */
+.drawer.mr{width:100vw;background:#0E0D0E;border:0;padding:0;overflow:hidden;color:#F2EAE0}
+.mr-topo{position:absolute;left:24px;top:calc(22px + env(safe-area-inset-top));max-width:40%;z-index:2;pointer-events:none}
+.mr-topo b{display:block;font:700 30px "Space Grotesk",Inter,system-ui,sans-serif}
+.mr-topo small{color:#8D857C;font-size:13px}
+.mr-x{position:absolute;left:18px;bottom:calc(26px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:#ffffff12;color:#F2EAE0;font-size:18px;z-index:3}
+.mr-lista{position:absolute;left:0;right:0;top:calc(20px + env(safe-area-inset-top));bottom:calc(92px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;padding:var(--folga,0) 0;z-index:1}
+.mr-lista::-webkit-scrollbar{display:none}
+.drawer.mr a.it{display:flex;justify-content:flex-end;align-items:center;gap:14px;height:74px;padding:0;margin:0 150px 0 16px;scroll-snap-align:center;text-align:right;color:#A79F96;border-radius:0;will-change:transform}
+.drawer.mr a.it b{font-weight:500;font-size:15px}
+.drawer.mr a.it small{display:block;font-size:11px;color:#8D857C}
+.drawer.mr a.it span{display:grid;place-items:center;flex:none;width:58px;height:48px;border-radius:20px;background:#1B191B;margin-right:-40px}
+.drawer.mr a.it span svg{width:22px;height:22px;color:#D8D0C6}
+.drawer.mr a.it.meio{color:#fff}
+.drawer.mr a.it.meio b{font-weight:700;font-size:18px}
+.drawer.mr a.it.meio span{width:72px;height:54px;background:var(--pri);box-shadow:0 0 34px color-mix(in srgb,var(--pri) 75%,transparent)}
+.drawer.mr a.it.meio span svg{color:#fff}
+.mr-arco{position:absolute;border-radius:50%;border:1px solid color-mix(in srgb,var(--pri) 80%,#fff 10%);pointer-events:none}
+.mr-marca{position:absolute;width:24px;height:8px;border-radius:5px;background:var(--pri);pointer-events:none}
+.mr-abrir{position:absolute;left:84px;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));height:52px;border-radius:26px;z-index:3}

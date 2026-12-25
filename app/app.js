@@ -1507,22 +1507,59 @@ function vContagem() {
 }
 
 /* ---------- gaveta, folhas ---------- */
+/* Menu em roda: os itens acompanham um arco que sobe e desce; o do meio fica na cor do tema */
 function abrirMenu() {
-  const nome = pf('nome') || 'Seu nome', foto = pf('foto_url');
-  const it = (h, i, t, s) => `<a class="it" href="#/${h}"><span>${i}</span><div>${t}${s ? `<small>${s}</small>` : ''}</div></a>`;
-  const grupo = (id, ic, titulo, sub, itens, aberta) => `<details class="mgrupo" data-menu="${id}" ${dobraAberta(id, aberta, 'ms_menu') ? 'open' : ''}><summary class="it"><span>${ic}</span><div>${titulo}<small>${sub}</small></div><i class="seta">›</i></summary><div class="msub">${itens}</div></details>`;
-  const categorias = [['inicio', 'O seu dia'], ['saude', 'Treinos, alimentação, água e rotina'], ['evolucao', 'Projetos, metas e hábitos'], ['estudos', 'Trilha, revisão e anotações'], ['financas', 'Gastos, cartões e caixinhas'], ['analises', 'Hábitos, saúde, evolução e finanças']]
-    .map(([k, s]) => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0], s)).join('');
-  const nPed = pedidos().filter(p => !p.ok).length;
-  const usuarios = CONTAS.ehDev() ? it('pedidos', svgLamparina, 'Pedidos', nPed ? plural(nPed, 'curso pendente', 'cursos pendentes') : 'Cursos pedidos pelos usuários') + (CONTAS.ativo() ? it('liberacoes', svgP('M4 7h9M17 7h3M4 17h3M11 17h9M15 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M9 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0'), 'Liberações', 'O que cada pessoa pode ver') + it('usuarios', ATALHOS.perfil[1], 'Contas e pagamentos', CONTAS.conferir() ? plural(CONTAS.conferir(), 'pagamento pra conferir', 'pagamentos pra conferir') : 'Quem pagou e quem está bloqueada') : '') : '';
-  camada(`<div class="drawer"><div class="me"><div class="avatar">${foto ? `<img data-img="${e(foto)}" alt="">` : e(nome[0])}</div><div><b>${e(nome)}</b><div class="xs mut">${e(pf('missao') || 'Sua frase ou missão')}</div></div></div>
-  ${grupo('cat', IC.proj, 'Categorias', 'Todas as áreas do app', categorias)}
-  ${CONTAS.ativo() && CONTAS.resumoPagamento() ? it('pagamento', IC.cart, 'Pagamento', CONTAS.resumoPagamento()) : ''}${it('perfil', ATALHOS.perfil[1], 'Perfil', 'Nome, foto, missão e dados da dieta')}${it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações', 'Fundo, cores, frases, avisos')}
-  ${it('widgets', ATALHOS.widgets[1], 'Widgets', 'Frase, gastos e sonho na tela inicial')}${it('backup', svgP('M12 4v11M7 10l5 5 5-5M5 20h14'), 'Backup', 'Baixar meus dados (pendrive)')}${it('ajuda', svgP('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17.5v.01M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0'), 'Ajuda', 'Como usar cada coisa')}
-  ${CONTAS.ativo() && !CONTAS.ehDev() ? `<a class="it" href="${e(CONTAS.linkSuporte())}"><span>${svgP('M3 6h18v12H3zM3 7l9 6 9-6')}</span><div>Falar com o suporte<small>Dúvidas e problemas, por e-mail</small></div></a>` : ''}
-  ${window.MSApp && MSApp.atualizar ? `<a class="it" href="#" data-act="atualizarApp"><span>${svgP('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7')}</span><div>Atualizar app<small>Versão instalada: ${e(MSApp.versao())}</small></div></a>` : ''}
-  ${usuarios ? grupo('usu', svgP('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M16 3.500a4 4 0 0 1 0 7.500M18 15.500c2.500.5 4 2.500 4 5.500'), 'Usuários', 'O que vem de quem usa o app', usuarios) : ''}
-  <div class="xs mut" style="margin-top:20px;padding:0 6px">Melhor de Si${CONTAS.ativo() ? '' : ' · seus dados ficam no seu Drive'}</div></div>`, '.drawer');
+  const nome = pf('nome') || 'Seu nome', nPed = CONTAS.ehDev() ? pedidos().filter(p => !p.ok).length : 0;
+  const itens = [];
+  const it = (h, i, t, s = '', extra = '') => itens.push({ h: '#/' + h, i, t, s, extra });
+  ['inicio', 'saude', 'evolucao', 'estudos', 'financas', 'analises'].forEach(k => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0]));
+  if (CONTAS.ativo() && CONTAS.resumoPagamento()) it('pagamento', IC.cart, 'Pagamento', CONTAS.resumoPagamento());
+  it('perfil', ATALHOS.perfil[1], 'Perfil');
+  it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações');
+  it('widgets', ATALHOS.widgets[1], 'Widgets');
+  it('backup', svgP('M12 4v11M7 10l5 5 5-5M5 20h14'), 'Backup');
+  it('ajuda', svgP('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17.5v.01M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0'), 'Ajuda');
+  if (CONTAS.ativo() && !CONTAS.ehDev()) itens.push({ h: CONTAS.linkSuporte(), i: svgP('M3 6h18v12H3zM3 7l9 6 9-6'), t: 'Falar com o suporte' });
+  if (window.MSApp && MSApp.atualizar) itens.push({ h: '#', i: svgP('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7'), t: 'Atualizar app', s: 'Versão ' + MSApp.versao(), extra: 'data-act="atualizarApp"' });
+  if (CONTAS.ehDev()) {
+    it('pedidos', svgLamparina, 'Pedidos', nPed ? plural(nPed, 'curso pendente', 'cursos pendentes') : '');
+    if (CONTAS.ativo()) {
+      it('liberacoes', svgP('M4 7h9M17 7h3M4 17h3M11 17h9M15 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M9 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0'), 'Liberações');
+      it('usuarios', svgP('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7.5M18 15.5c2.5.5 4 2.5 4 5.5'), 'Usuários');
+    }
+  }
+  const painel = camada(`<div class="drawer mr"><div class="mr-topo"><b>Menu</b><small>${e(nome)}</small></div>
+    <button type="button" class="mr-x" data-act="fechar" aria-label="Fechar menu">✕</button>
+    <i class="mr-arco"></i><i class="mr-marca"></i>
+    <div class="mr-lista">${itens.map(x => `<a class="it" href="${e(x.h)}" ${x.extra || ''}><div><b>${e(x.t)}</b>${x.s ? `<small>${e(x.s)}</small>` : ''}</div><span>${x.i}</span></a>`).join('')}</div>
+    <button type="button" class="btn mr-abrir" data-act="rodaAbrir">Abrir</button></div>`, '.drawer');
+  rodaLigar(painel, itens);
+}
+function rodaLigar(painel, itens) {
+  const lista = painel.querySelector('.mr-lista'), els = [...lista.children], arco = painel.querySelector('.mr-arco'), marca = painel.querySelector('.mr-marca');
+  const R = 380;
+  const girar = () => {
+    const alto = lista.clientHeight, meio = lista.scrollTop + alto / 2;
+    let perto = null, menor = Infinity;
+    els.forEach(el => {
+      const dy = el.offsetTop + el.offsetHeight / 2 - meio, y = Math.min(Math.abs(dy), R * .9);
+      // quanto mais longe do meio, mais pra direita, acompanhando o arco
+      el.style.transform = `translateX(${(R - Math.sqrt(R * R - y * y)).toFixed(1)}px)`;
+      el.style.opacity = Math.max(.18, 1 - Math.abs(dy) / (alto / 2) * .75).toFixed(2);
+      if (Math.abs(dy) < menor) { menor = Math.abs(dy); perto = el; }
+    });
+    els.forEach(el => el.classList.toggle('meio', el === perto));
+  };
+  const centro = lista.offsetTop + lista.clientHeight / 2, x = painel.clientWidth - 62;
+  Object.assign(arco.style, { width: 2 * R + 'px', height: 2 * R + 'px', left: x + 'px', top: centro - R + 'px' });
+  Object.assign(marca.style, { left: x - 10 + 'px', top: centro - 4 + 'px' });
+  lista.style.setProperty('--folga', Math.max(0, lista.clientHeight / 2 - 37) + 'px');
+  // abre já parado na página em que ela está
+  const aqui = location.hash.replace(/^#\/?/, '').split('/')[0] || 'inicio';
+  const k = Math.max(0, itens.findIndex(x => x.h === '#/' + aqui || x.h.startsWith('#/' + aqui + '/')));
+  lista.scrollTop = k * 74;
+  lista.addEventListener('scroll', girar, { passive: true });
+  girar();
 }
 function camada(html, sel) {
   fecharTudo();
@@ -1719,6 +1756,7 @@ const ACT = {
   anaPer: d => { ST.anaPer = d.v; render(); },
   anaAno: d => { ST.anaAno = d.v; render(); },
   menu: abrirMenu,
+  rodaAbrir: (d, el) => el.closest('.drawer').querySelector('.it.meio').click(),
   fechar: fecharTudo,
   voltar: () => { if (history.length > 1) history.back(); else location.hash = '#/inicio'; },
   ir: d => { location.hash = d.h; },
@@ -2337,10 +2375,14 @@ function render() {
   if (hp.get('u') && hp.get('k')) { localStorage.setItem(LSC, JSON.stringify({ url: hp.get('u'), k: hp.get('k') })); history.replaceState(null, '', location.pathname + location.search); }
   if (MODO) document.body.classList.add('widget');
   manutencao();
+  // o "+" do widget da rotina abre o app já no item novo
+  const novoItem = location.hash === '#/saude/rotina/novo';
+  if (novoItem) history.replaceState(null, '', '#/saude/rotina');
   render();
+  if (novoItem && !CONTAS.portao()) folhaRotina(null);
   // pop-up do dia de revisão: pra quem tem o Modo caveira, assim que entra no app
   if (!MODO && !CONTAS.portao() && (meuCaveira() || {}).id && diaRevisao(today()) && !cfg('rev_visto|' + today())) popRevisao();
-  window.addEventListener('hashchange', () => { fecharTudo(); if (location.hash === '#/usuarios' || location.hash === '#/liberacoes') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#/saude/rotina/novo') { history.replaceState(null, '', '#/saude/rotina'); render(); folhaRotina(null); return; } fecharTudo(); if (location.hash === '#/usuarios' || location.hash === '#/liberacoes') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', statusSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); redesenhar(); } });
