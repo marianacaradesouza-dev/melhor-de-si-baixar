@@ -538,6 +538,11 @@ body.fora nav.bn{display:none}
 .fundo-claro #app>.lbl,.fundo-claro #app>p,.fundo-claro #app>.empty,.fundo-claro #app>.hello,.fundo-claro #app>.rprog,.fundo-claro #app>.row,.fundo-claro #app>.prog{background:rgba(24,22,24,.66);border-radius:12px;padding:8px 12px;color:var(--tx)}
 .fundo-claro .top{background:rgba(16,14,16,.66)}
 .fundo-claro input,.fundo-claro select,.fundo-claro textarea{background:rgba(24,22,24,.22)}
+/* o que ainda ficava solto na foto: mês, topo do hábito, lixeira, pendentes, perfil, biblioteca e demonstração dos widgets */
+.fundo-claro #app>.mes,.fundo-claro #app>.li,.fundo-claro #app>div:not([class])>.row,.fundo-claro .dobrinha>summary,.fundo-claro .dobrinha>.vazia,.fundo-claro .bib,.fundo-claro a.sm.mut,.fundo-claro #app>div>.xs.mut,.fundo-claro #app>.xs.mut,.fundo-claro #app>form>.lbl,.fundo-claro #app>form>p,.fundo-claro #app>form>div>label.f,.fundo-claro #app>form>.grid2>div>label.f,.fundo-claro #app>form label .xs.mut,.fundo-claro .pal button,.fundo-claro .wprev>.row,.fundo-claro .wprev>.prog,.fundo-claro .wprev>.wd,.fundo-claro .btn.danger{background-color:rgba(24,22,24,.7);border-radius:12px}
+.fundo-claro #app>.mes,.fundo-claro a.sm.mut,.fundo-claro #app>div>.xs.mut,.fundo-claro #app>.xs.mut,.fundo-claro #app>form>p,.fundo-claro #app>form>div>label.f,.fundo-claro #app>form>.grid2>div>label.f,.fundo-claro #app>form label .xs.mut{padding:6px 10px}
+.fundo-claro #app>.li,.fundo-claro #app>div:not([class])>.row,.fundo-claro .dobrinha>summary,.fundo-claro #app>form>.lbl{padding:8px 10px}
+.fundo-claro #app>form>div>input,.fundo-claro #app>form>.grid2>div>input{background:rgba(24,22,24,.7)}
 /* o topo deixa o fundo aparecer */
 .top{background:color-mix(in srgb,var(--bg) 35%,transparent)}
 
@@ -837,3 +842,5 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2
 .mr-arco{position:absolute;border-radius:50%;border:1px solid color-mix(in srgb,var(--pri) 80%,#fff 10%);pointer-events:none}
 .mr-marca{position:absolute;width:24px;height:8px;border-radius:5px;background:var(--pri);pointer-events:none}
 .mr-abrir{position:absolute;left:84px;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));height:52px;border-radius:26px;z-index:3}
+/* celular estreito: o nome "Estudos" na barra e o telefone da intoxicação não podem cortar */
+@media (max-width:340px){nav.bn{padding-left:2px;padding-right:2px}nav.bn a{font-size:10px;letter-spacing:-.2px}nav.bn .plus{width:46px;height:46px}.ps-sos a:last-child{flex:1.5}.ps-sos a:last-child strong{font-size:12px}}

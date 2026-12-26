@@ -80,7 +80,7 @@ function toast(msg) {
 }
 
 /* ---------- banco local ---------- */
-const LS = 'ms_db_v1', LSC = 'ms_conn';
+const LS = 'msw_db_v1', LSC = 'msw_conn';
 let DB = carregar();
 function carregar() {
   try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.t) { d.outbox = d.outbox || []; d.meta = d.meta || {}; return d; } } catch (err) { }
@@ -180,7 +180,7 @@ function redesenhar() {
 }
 
 /* ---------- imagens (ficam no cache do celular + Drive) ---------- */
-const IMGC = 'ms-img', imgMem = {};
+const IMGC = 'msw-img', imgMem = {};
 const temCache = () => 'caches' in window;
 const imgKey = ref => '/__img/' + encodeURIComponent(ref);
 async function imgUrl(ref) {
@@ -654,7 +654,7 @@ async function fotoAutor(n) {
   if (/^M\.?S\.?$/i.test(n)) return imgUrl(pf('foto_url'));
   const titulo = n in APELIDOS ? APELIDOS[n] : n;
   if (semFoto(titulo)) return '';
-  let cache = {}; try { cache = JSON.parse(localStorage.getItem('ms_autores')) || {}; } catch (err) { }
+  let cache = {}; try { cache = JSON.parse(localStorage.getItem('msw_autores')) || {}; } catch (err) { }
   if (titulo in cache) return cache[titulo];
   try {
     let url = '';
@@ -663,7 +663,7 @@ async function fotoAutor(n) {
       const pg = Object.values((j.query || {}).pages || {})[0] || {};
       if (pg.thumbnail) { url = pg.thumbnail.source; break; }
     }
-    cache[titulo] = url; try { localStorage.setItem('ms_autores', JSON.stringify(cache)); } catch (err) { }
+    cache[titulo] = url; try { localStorage.setItem('msw_autores', JSON.stringify(cache)); } catch (err) { }
     return url;
   } catch (err) { return ''; }
 }
@@ -1332,7 +1332,7 @@ function vAjuda() {
     ['🧩', 'Widgets', 'Em Widgets, baixe o app Melhor de Si Widgets, toque em Conectar e escolha os widgets dentro dele.'],
     ['📊', 'Análises', 'No menu ☰ › Categorias. Escolha dia, semana, mês, trimestre, semestre ou ano. Em Finanças, a linha mostra se gastou mais ou menos.'],
     ['🔔', 'Notificações', 'Em hábitos, projetos e metas: 1, 2, 3 ou quantos horários quiser por dia. Quem toca é o app, no celular.'],
-    ['💀', 'Modo caveira', 'Em Evolução › Projetos sugeridos. 30 dias seguidos liberam o visual Caveira de Ouro, em Perfil.'],
+    ['💀', 'Modo caveira', 'Em Evolução › Projetos sugeridos. Um mês de disciplina, com tarefas e reflexões.'],
     ['🧭', 'Barra de baixo', 'Em Configurações › Organização: de nenhum a 6 atalhos. Tudo continua no menu ☰.']
   ];
   if (CONTAS.ativo()) {
@@ -1443,10 +1443,11 @@ function wProjeto(id) {
   const chk = ds => { const r = acha('Projetos_Checks', ds + '|' + p.id + '|dia'); return !!(r && B(r.feito)); };
   let seq = 0; { let d = chk(hoje) ? hoje : addDays(hoje, -1); while (chk(d) && seq < 2000) { seq++; d = addDays(d, -1); } }
   const mes = hoje.slice(0, 7), nd = +hoje.slice(8), fz = [...Array(nd)].filter((_, i) => chk(mes + '-' + pad(i + 1))).length;
+  const diario = p.modelo === 'desafio' && (meuCaveira() || {}).id !== p.id; // o Modo caveira não tem check de dia
   const tipos = tiposComCheck(p), its = T('Projetos_Itens').filter(i => i.projeto_id === p.id && !B(i.feito) && tipos.includes(i.tipo)).slice(0, 3);
   return `<div class="card wd" style="--c:${e(c)}"><div class="row">${tileProjeto(p, 40)}<div class="sp" style="min-width:0"><div class="wl">Projeto em foco</div><b>${e(p.nome)}</b>
-  <div class="xs mut">${p.modelo === 'desafio' ? `${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'} · ${fz} de ${nd} dias cumpridos` : e(p.descricao || STATUS[statusDe(p)])}</div></div>
-  ${p.modelo === 'desafio' ? `<button class="ck ${chk(hoje) ? 'on' : ''}" data-act="projCheck" data-id="${e(p.id)}" data-d="${hoje}" aria-label="Check de hoje">✓</button>` : ''}</div>
+  <div class="xs mut">${diario ? `${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'} · ${fz} de ${nd} dias cumpridos` : e(p.descricao || STATUS[statusDe(p)])}</div></div>
+  ${diario ? `<button class="ck ${chk(hoje) ? 'on' : ''}" data-act="projCheck" data-id="${e(p.id)}" data-d="${hoje}" aria-label="Check de hoje">✓</button>` : ''}</div>
   ${its.length ? `<div class="chips" style="margin-top:10px">${its.map(i => `<span class="chip">${e(i.titulo)}</span>`).join('')}</div>` : ''}</div>`;
 }
 function widget(w, id) {
@@ -2041,7 +2042,7 @@ const ACT = {
     fecharTudo(); location.hash = '#/projeto/' + row.id; render(); mudouProjeto(row.id);
   },
   projStatus: d => { const p = T('Projetos').find(x => x.id === d.id); put('Projetos', Object.assign({}, p, { status: d.v })); render(); },
-  projCheck: d => { const k = d.d + '|' + d.id + '|dia'; const r = acha('Projetos_Checks', k); put('Projetos_Checks', { data: d.d, projeto_id: d.id, item: 'dia', feito: !(r && B(r.feito)) }); render(); conferirCaveira(d.id); },
+  projCheck: d => { const k = d.d + '|' + d.id + '|dia'; const r = acha('Projetos_Checks', k); put('Projetos_Checks', { data: d.d, projeto_id: d.id, item: 'dia', feito: !(r && B(r.feito)) }); render(); },
   projMes: d => { ST.projMes[d.id] = mesAdd(ST.projMes[d.id] || today().slice(0, 7), +d.n); render(); },
   novoItem: d => folhaItem(d.id, d.v),
   editItem: d => { const i = T('Projetos_Itens').find(x => x.id === d.id); folhaItem(i.projeto_id, i.tipo, i); },

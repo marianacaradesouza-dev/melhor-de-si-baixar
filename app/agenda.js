@@ -1,7 +1,7 @@
 /* Agenda do celular: só no app do Android, só leitura e só depois que a pessoa liga.
    Os compromissos ficam na memória deste celular. O que vai pra conta é a decisão dela, uma por nome de evento
    (agp|<chave> = {n, p, desde}; p '' é "Nenhum pilar"), e o ✓ de cada um (agf|<data>|<hora>|<chave>). */
-const AG_LS = 'ms_agenda';
+const AG_LS = 'msw_agenda';
 const agendaTem = () => !!(window.MSApp && MSApp.agenda);
 const agendaOn = () => agendaTem() && localStorage.getItem(AG_LS) === '1' && MSApp.agendaLiberada();
 const agChave = nome => String(hash(nome.toLowerCase().replace(/\s+/g, ' ')));

@@ -40,10 +40,10 @@ function criarModelo(f) {
 
 /* ---------- abre e fecha (lembra como ficou neste aparelho) ---------- */
 const guardado = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (err) { return {}; } };
-const dobraAberta = (k, padrao, onde = 'ms_dobra') => { const m = guardado(onde); return k in m ? !!m[k] : padrao; };
+const dobraAberta = (k, padrao, onde = 'msw_dobra') => { const m = guardado(onde); return k in m ? !!m[k] : padrao; };
 document.addEventListener('toggle', ev => {
   const d = ev.target; if (!d.dataset || !(d.dataset.dobra || d.dataset.menu)) return;
-  const onde = d.dataset.dobra ? 'ms_dobra' : 'ms_menu';
+  const onde = d.dataset.dobra ? 'msw_dobra' : 'msw_menu';
   try { localStorage.setItem(onde, JSON.stringify(Object.assign(guardado(onde), { [d.dataset.dobra || d.dataset.menu]: d.open }))); } catch (err) { }
   if (d.open) limitar7();
 }, true);
@@ -100,36 +100,20 @@ function folhaLink(pid, it) {
 /* ---------- Modo caveira (projeto sugerido) ---------- */
 const CAVEIRA = { nome: 'Modo caveira', emoji: '💀', cor: '#FF4D5E', desc: 'Meu compromisso de disciplina', tarefas: [] };
 // o molde que a desenvolvedora publicar substitui o de fábrica
-const caveiraMolde = () => Object.assign({}, CAVEIRA, lerJson(localStorage.getItem('ms_molde') || '', {}));
+const caveiraMolde = () => Object.assign({}, CAVEIRA, lerJson(localStorage.getItem('msw_molde') || '', {}));
 const meuCaveira = () => CONTAS.temCaveira() && (projetosVivos().find(p => cfg('sugerido|caveira') === p.id) || projetosVivos().find(p => /^modo caveira$/i.test(String(p.nome || '').trim())));
-const diasFeitos = id => new Set(T('Projetos_Checks').filter(c => c.projeto_id === id && c.item === 'dia' && B(c.feito)).map(c => String(c.data)));
-function seqAtual(id) { const f = diasFeitos(id), hoje = today(); let n = 0, d = f.has(hoje) ? hoje : addDays(hoje, -1); while (f.has(d) && n < 2000) { n++; d = addDays(d, -1); } return n; }
-function maiorSeq(id) {
-  let melhor = 0, n = 0, ant = '';
-  [...diasFeitos(id)].sort().forEach(d => { n = ant && addDays(ant, 1) === d ? n + 1 : 1; ant = d; melhor = Math.max(melhor, n); });
-  return melhor;
-}
-const META_CAVEIRA = 30;
-function conferirCaveira(id) {
-  if (cfg('caveira30')) return;
-  const p = meuCaveira(); if (!p || p.id !== id || maiorSeq(id) < META_CAVEIRA) return;
-  setCfg('caveira30', today());
-  folha(`<div class="pedok"><img src="icon-ouro-192.png" alt="" width="96" height="96"><h2>Mês de caveira fechado 👑</h2><p class="mut">30 dias seguidos. Você desbloqueou o visual Caveira de Ouro.</p>
-    <button class="btn full" data-act="visual" data-v="ouro">Usar agora</button></div>`);
-}
 const botaoSugeridos = () => `<a class="card row sugeridos" href="#/sugerido" style="display:flex"><span style="font-size:22px">✨</span><div class="sp"><b>Projetos sugeridos</b><div class="xs mut">Modo caveira</div></div><span class="mut">›</span></a>`;
 function vSugerido() {
-  const m = caveiraMolde(), meu = meuCaveira(), seq = meu ? seqAtual(meu.id) : 0, falta = Math.max(0, META_CAVEIRA - seq);
+  const m = caveiraMolde(), meu = meuCaveira();
   const linha = (ico, t, x) => `<div class="li" style="align-items:flex-start"><span style="font-size:20px">${ico}</span><div class="sp"><b>${t}</b><div class="sm mut">${x}</div></div></div>`;
   return topo('Modo caveira', { voltar: true }) + `<div class="card cav"><div class="cav-ico">💀</div><h2>Modo caveira</h2><p class="mut sm">Um mês de disciplina, um dia de cada vez.</p></div>
   <div class="card list">
-    ${linha('✅', 'Check todo dia', 'Cumpriu o combinado, marca. 30 dias seguidos fecham o mês.')}
     ${linha('📋', 'Tarefas', 'O que você precisa fazer, separado em pendentes e concluídas.')}
     ${linha('💭', 'Reflexões', 'O que você aprendeu no caminho. Ficam só com você.')}
-    ${linha('👑', 'Prêmio', 'Fechou o mês, libera o visual Caveira de Ouro, só seu.')}
+    ${cfg('caveira30') ? linha('👑', 'Prêmio conquistado', 'O visual Caveira de Ouro está em Perfil.') : ''}
   </div>
   ${(m.tarefas || []).length ? `<div class="lbl">Tarefas do desafio</div><div class="card list">${m.tarefas.map(t => `<div class="li sm">${e(t)}</div>`).join('')}</div>` : ''}
-  ${meu ? `<a class="btn full" href="#/projeto/${e(meu.id)}">Abrir meu Modo caveira</a><p class="xs mut" style="text-align:center">${cfg('caveira30') ? 'Prêmio já conquistado 👑' : `${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'} · faltam ${falta}`}</p>`
+  ${meu ? `<a class="btn full" href="#/projeto/${e(meu.id)}">Abrir meu Modo caveira</a>`
     : '<button class="btn full" data-act="comecarCaveira">Começar meu Modo caveira</button>'}<div style="height:16px"></div>`;
 }
 // traz as tarefas novas do molde pro projeto da pessoa; o que ela apagou não volta
@@ -160,10 +144,11 @@ function soDev() { return typeof CONTAS !== 'undefined' && CONTAS.ehDev(); }
 const visualAtual = () => cfg('visual') === 'ouro' && (cfg('caveira30') || soDev()) ? 'ouro' : '';
 function blocoVisual() {
   const livre = !!cfg('caveira30') || soDev(), a = visualAtual();
+  if (!livre) return ''; // sem o check diário não há como conquistar: só aparece pra quem já tem
   const op = (v, img, nome, sub) => `<button type="button" class="est-icone ${a === v ? 'on' : ''}" data-act="visual" data-v="${v}">${img}<span><b>${nome}</b><small>${sub}</small></span></button>`;
   return `<div class="lbl">Visual do app</div>
     ${op('', '<img src="icon-classica-192.png" alt="">', 'Padrão', 'As cores que você escolheu')}
-    ${livre ? op('ouro', '<img src="icon-ouro-192.png" alt="">', 'Caveira de Ouro', 'Conquistado no Modo caveira') : op('trancado', `<i>${svgCadeado}</i>`, 'Visual secreto', 'Feche um mês de Modo caveira')}`;
+    ${op('ouro', '<img src="icon-ouro-192.png" alt="">', 'Caveira de Ouro', 'Conquistado no Modo caveira')}`;
 }
 
 /* ---------- toques ---------- */
