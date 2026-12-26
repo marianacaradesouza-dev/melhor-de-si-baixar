@@ -598,6 +598,7 @@ const ATALHOS = {
   perfil: ['Perfil', svgP('M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6'), 'perfil', p => /^perfil/.test(p)],
   rotina: ['Rotina', svgP('M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3 2'), 'saude/rotina', p => /^saude\/rotina/.test(p)],
   estudos: ['Estudos', svgP(LIVRO), 'estudos', p => /^(estudos|aula|nota)/.test(p)],
+  relogio: ['Relógio', svgP('M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M9 8l1-5h4l1 5M9 16l1 5h4l1-5M12 10v2l1.500 1'), 'saude/relogio', p => /^saude\/relogio/.test(p)],
   /* subtópicos: levam direto pra uma parte de dentro */
   projetos: ['Projetos', svgP('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.5 1.300.5 2.100h6c0-.8-.1-1.600.5-2.100A6 6 0 0 0 12 3Z'), 'evolucao/proj', p => /^(evolucao\/proj|projeto\/)/.test(p)],
   metas: ['Metas', svgP('M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M12 12h.010'), 'evolucao/meta', p => /^evolucao\/meta/.test(p)],
@@ -611,7 +612,7 @@ const ATALHOS = {
 };
 const ATALHOS_GRUPOS = [
   ['Categorias principais', 'Abrem a aba inteira', ['inicio', 'saude', 'estudos', 'financas', 'evolucao']],
-  ['Saúde', 'Vai direto', ['treinos', 'alimentacao', 'rotina']],
+  ['Saúde', 'Vai direto', ['treinos', 'alimentacao', 'rotina', 'relogio']],
   ['Evolução', 'Vai direto', ['projetos', 'metas', 'habitos']],
   ['Finanças', 'Vai direto', ['contas', 'cartoes', 'caixinhas', 'categorias']],
   ['Estudos', 'Vai direto', ['revisao', 'anotacoes']],
@@ -806,18 +807,18 @@ function vInicio() {
 }
 
 /* ---------- ver em quadrado ou em lista (Finanças fica como está) ---------- */
-const MODO_PADRAO = { proj: 'quad', meta: 'quad', hab: 'lista', treino: 'lista', alim: 'lista', rot: 'lista', notas: 'lista' };
+const MODO_PADRAO = { proj: 'quad', meta: 'quad', hab: 'lista', treino: 'lista', alim: 'lista', rot: 'lista', notas: 'lista', rel: 'lista', relm: 'quad' };
 const modoDe = t => cfg('modo|' + t) || MODO_PADRAO[t];
 const quad = t => modoDe(t) === 'quad' ? ' quad' : '';
 function modoBt(t) {
   const m = modoDe(t), b = (v, nome, d) => `<button class="${m === v ? 'on' : ''}" data-act="modoVer" data-t="${t}" data-v="${v}" aria-label="${nome}" aria-pressed="${m === v}">${svgP(d)}</button>`;
   return `<div class="modo">${b('quad', 'Ver em quadrados', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z')}${b('lista', 'Ver em lista', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01')}</div>`;
 }
-function vSaude(aba) {
+function vSaude(aba, sub) {
   if (aba === 'habitos') { setTimeout(() => location.replace('#/evolucao/hab'), 0); return ''; }
-  aba = ['alimentacao', 'treinos', 'rotina'].includes(aba) ? aba : (ST.saudeAba || 'treinos'); ST.saudeAba = aba;
-  const tabs = `<div class="tabs"><a href="#/saude/treinos" class="${aba === 'treinos' ? 'on' : ''}">Treinos</a><a href="#/saude/alimentacao" class="${aba === 'alimentacao' ? 'on' : ''}">Alimentação</a><a href="#/saude/rotina" class="${aba === 'rotina' ? 'on' : ''}">Rotina</a></div>`;
-  return topo('Saúde') + tabs + (aba === 'alimentacao' ? abaAlimentacao() : aba === 'rotina' ? abaRotina() : abaTreinos());
+  aba = ['alimentacao', 'treinos', 'rotina', 'relogio'].includes(aba) ? aba : (ST.saudeAba || 'treinos'); ST.saudeAba = aba;
+  const tabs = `<div class="tabs saude"><a href="#/saude/treinos" class="${aba === 'treinos' ? 'on' : ''}">Treinos</a><a href="#/saude/alimentacao" class="${aba === 'alimentacao' ? 'on' : ''}">Alimentação</a><a href="#/saude/rotina" class="${aba === 'rotina' ? 'on' : ''}">Rotina</a><a href="#/saude/relogio" class="${aba === 'relogio' ? 'on' : ''}">Relógio</a></div>`;
+  return topo('Saúde') + tabs + (aba === 'alimentacao' ? abaAlimentacao() : aba === 'rotina' ? abaRotina() : aba === 'relogio' ? abaRelogio(sub) : abaTreinos());
 }
 function abaHabitos() {
   const hoje = today();
@@ -847,10 +848,11 @@ function vHabito(id) {
   <div class="row" style="margin:4px 0 16px"><div class="tile" style="border-color:${e(c)};background:${tint(c)}">${e(h.emoji || '✨')}</div>
    <div class="sp"><h2>${e(h.nome)}</h2><div class="sm mut">${e(freq)}${horasDe(h.lembrete).length ? ' · notificação às ' + e(horasTxt(h.lembrete)) : ''}</div></div>
    <button class="btn sm ghost" data-act="editHabito" data-id="${e(id)}">Editar</button></div>
-  <div class="stats"><div><b>${sequencia(h)}</b><span>${porSemana(h) ? 'semanas seguidas' : 'sequência atual'}</span><span class="rec">melhor: ${melhorSeq(h)}${porSemana(h) ? ' sem.' : ''}</span></div><div><b>${noAno}</b><span>feitos no ano</span></div><div><b>${noMes}</b><span>feitos no mês</span></div></div>
+  ${relHabitoHoje(id)}<div class="stats"><div><b>${sequencia(h)}</b><span>${porSemana(h) ? 'semanas seguidas' : 'sequência atual'}</span><span class="rec">melhor: ${melhorSeq(h)}${porSemana(h) ? ' sem.' : ''}</span></div><div><b>${noAno}</b><span>feitos no ano</span></div><div><b>${noMes}</b><span>feitos no mês</span></div></div>
   <div class="card"><div class="mes"><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="-1">‹</button><b>${mesNome(mes)}</b><button class="ibtn" data-act="habMes" data-id="${e(id)}" data-n="1">›</button></div>
   ${calendario(mes, ds => [feito(id, ds) ? 'f' : '', ds === hoje ? 't' : '', ds > hoje ? 'n' : '', doDia(h, ds) ? '' : 'x', cinza(id, ds) ? 'cz' : '', naofiz(id, ds) ? 'nf' : ''].join(' '), 'habDia', id)}
   <p class="xs mut" style="margin:12px 0 0">Esqueceu de marcar? Toque no dia que você fez. Toque de novo pra desmarcar.</p></div>
+  ${relHabitoAuto(id)}
   <div class="row" style="gap:10px;margin-top:6px"><button class="btn ghost sp" data-act="pausarHabito" data-id="${e(id)}">${B(h.ativo) || h.ativo === '' ? 'Pausar hábito' : 'Reativar hábito'}</button>
   <button class="btn danger" data-act="excluirHabito" data-id="${e(id)}">Excluir</button></div></div>`;
 }
@@ -1513,7 +1515,7 @@ function abrirMenu() {
   const nome = pf('nome') || 'Seu nome', nPed = CONTAS.ehDev() ? pedidos().filter(p => !p.ok).length : 0;
   const itens = [];
   const it = (h, i, t, s = '', extra = '') => itens.push({ h: '#/' + h, i, t, s, extra });
-  ['inicio', 'saude', 'evolucao', 'estudos', 'financas', 'analises'].forEach(k => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0]));
+  ['inicio', 'saude', 'relogio', 'evolucao', 'estudos', 'financas', 'analises'].forEach(k => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0]));
   if (CONTAS.ativo() && CONTAS.resumoPagamento()) it('pagamento', IC.cart, 'Pagamento', CONTAS.resumoPagamento());
   it('perfil', ATALHOS.perfil[1], 'Perfil');
   it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações');
@@ -2192,8 +2194,8 @@ document.addEventListener('pointerdown', ev => {
   segurar = setTimeout(() => folha(`<h2>Apagar este fundo?</h2><button class="btn danger full" data-act="apagarFundo" data-id="${e(b.dataset.v)}">Apagar</button>`), 650);
 });
 document.addEventListener('pointerup', () => clearTimeout(segurar));
-Object.assign(ACT, ROTINA_ACT, CONTAS.acoes);
-Object.assign(ON, ROTINA_ON);
+Object.assign(ACT, ROTINA_ACT, RELOGIO_ACT, CONTAS.acoes);
+Object.assign(ON, ROTINA_ON, RELOGIO_ON);
 ACT.apagarFundo = d => { const f = T('Fundos').find(x => x.id === d.id); if (f) apaga('Fundos', f); if (cfg('fundo') === d.id) setCfg('fundo', 'foto-arvore'); fecharTudo(); aplicarTema(); render(); };
 
 /* ---------- análises ---------- */

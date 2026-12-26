@@ -844,3 +844,23 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2
 .mr-abrir{position:absolute;left:84px;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));height:52px;border-radius:26px;z-index:3}
 /* celular estreito: o nome "Estudos" na barra e o telefone da intoxicação não podem cortar */
 @media (max-width:340px){nav.bn{padding-left:2px;padding-right:2px}nav.bn a{font-size:10px;letter-spacing:-.2px}nav.bn .plus{width:46px;height:46px}.ps-sos a:last-child{flex:1.5}.ps-sos a:last-child strong{font-size:12px}}
+
+/* ---------- relógio ---------- */
+.tabs.saude a{font-size:13px;padding:9px 1px}
+.rel-voltar{display:inline-flex;align-items:center;min-height:36px;font-size:13px;color:var(--acc);margin-bottom:6px}
+.rel-itens{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.rel-item{display:flex;align-items:center;gap:14px;margin:0;padding:10px 14px;text-align:left;width:100%;color:var(--tx);font:inherit;min-height:60px}
+.rel-item b{display:block;font-size:14.5px}
+.rel-item small{display:block;font-size:12px;color:var(--mut)}
+.rel-item.on{border-color:var(--acc)}
+.rel-itens.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rel-itens.quad .rel-item{flex-direction:column;justify-content:center;text-align:center;gap:8px;min-height:130px;padding:14px 8px}
+.rel-itens.quad .rel-item .sp{flex:none}
+.rel-passos ol{margin:10px 0;padding-left:18px;font-size:13.5px;line-height:1.7}
+.rel-col{min-width:58px;text-align:right;font-weight:600;font-size:14px}
+.rel-col small{display:block;font-weight:400;font-size:10.5px;color:var(--mut)}
+.rel-hoje b{font-size:28px;font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+.rel-barra{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.rel-barra i{display:block;height:100%;background:var(--acc)}
+.rel-meta{margin-top:12px;text-align:center}
+.rel-meta b{font-size:22px}

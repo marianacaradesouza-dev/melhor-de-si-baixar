@@ -23,7 +23,7 @@
     A.filaFeita(); redesenhar();
   };
   // ao voltar, primeiro busca o que os widgets já enviaram com o app fechado
-  window.MSVoltou = async () => { await sync(); fora = false; conta = ''; ultimo = null; receber(); mandar(); };
+  window.MSVoltou = async () => { await sync(); fora = false; conta = ''; ultimo = null; receber(); relLer(true); mandar(); };
   // o botão "Mandar pro app novo" do app antigo abre este app com um link: a tela de trazer aparece sozinha
   window.MSChegou = () => { const t = A.pendente ? A.pendente() : ''; if (t) CONTAS.receber(t); else CONTAS.retomar(); };
   // backup: quem abre e lê o arquivo é o Android
@@ -38,4 +38,5 @@
   window.MSChegou();
   window.MSArquivo();
   setInterval(() => { if (!fora) { receber(); mandar(); CONTAS.retomar(); } }, 4000);
+  setInterval(() => { if (!fora) relLer(); }, 5 * 60000);
 })();

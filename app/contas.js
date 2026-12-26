@@ -2,7 +2,7 @@
    Só liga quando existe o endereço do servidor; sem isso o app funciona como sempre. */
 const CONTAS_PADRAO = 'https://script.google.com/macros/s/AKfycbxzPmCrNHpul9G9HFi3NdxwKFEhO2dwwZLg2anIStQwmnezCW49TCysDCIcAcVvaoAmmA/exec';
 const CONTAS_URL = localStorage.getItem('msw_contas_url') || CONTAS_PADRAO;
-const CONTA_LS = 'msw_conta', CONTRATO_V = '4';
+const CONTA_LS = 'msw_conta', CONTRATO_V = '5';
 const DONA = 'dona@melhordesi.local'; // conta da desenvolvedora: sem plano e fora da lista de usuários
 const CHAVE_DEV = /^[0-9a-f]{32}$/i;
 const CONTRATO_TITULO = 'Termo de Responsabilidade';
@@ -33,7 +33,8 @@ const CONTRATO = [
       'Não vender nem repassar os seus dados.']],
   ['Finanças e saúde',
     ['O app não se liga a nenhum banco. Os valores servem só pra sua organização: não são extrato nem conselho financeiro.',
-      'O app não substitui médico nem nutricionista.']],
+      'O app não substitui médico nem nutricionista.',
+      'Se você conectar um relógio pela Conexão Saúde, o app lê **passos, sono e batimentos** pra te mostrar e pra marcar os hábitos que você ligar aos passos. Essas leituras ficam **só no seu celular**: a desenvolvedora não recebe.']],
   ['Plano', 'O app só funcionará com um plano ativo.'],
   ['Seus direitos', 'Você pode ver seus dados no app e apagar a conta e os dados quando quiser, no Perfil.'],
   ['Cópia deste termo', 'A desenvolvedora tem acesso a uma cópia deste termo, com o seu e-mail, a data e a hora do aceite. Essa cópia fica guardada mesmo se a conta for apagada.'],
@@ -213,7 +214,7 @@ const CONTAS = (() => {
     } finally { rodando = false; statusSync(); }
   }
   const bloqueada = () => { const c = ler(); if (!c) return false; const ate = c.acessoAte || c.pagoAte; return !(ate && ate >= today()); };
-  function sairDaqui() { localStorage.removeItem(CONTA_LS); localStorage.removeItem(LS); DB = carregar(); tela = 'oi'; erro = ''; }
+  function sairDaqui() { localStorage.removeItem(CONTA_LS); localStorage.removeItem(LS); localStorage.removeItem(REL_LS); DB = carregar(); tela = 'oi'; erro = ''; }
 
   /* ---------- telas de entrada ---------- */
   const cabeca = '<div class="entrada-topo"><img src="icon-192.png" alt="" data-act="ctSegredo"><h1>Melhor de Si</h1></div>';
@@ -224,7 +225,7 @@ const CONTAS = (() => {
   const rico = t => e(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   function telaEntrada() {
     if (tela === 'contrato') return cabeca + `<div class="card contrato"><header><h2 class="disp">${e(CONTRATO_TITULO)}</h2><p>${e(CONTRATO_INTRO)}</p></header>${CONTRATO.map(([t, ...bl], i) => `<section class="${i ? '' : 'destaque'}"><h3><span>${i + 1}</span>${e(t)}</h3>${bl.map(b => Array.isArray(b) ? `<ul>${b.map(x => `<li>${rico(x)}</li>`).join('')}</ul>` : `<p>${rico(b)}</p>`).join('')}</section>`).join('')}</div>
-      <label class="aceite"><input type="checkbox" id="aceito"><span>Li e <b>aceito</b>, inclusive o uso dos meus dados de saúde (peso, altura, idade, alergias, alimentação, treinos e sono).</span></label>
+      <label class="aceite"><input type="checkbox" id="aceito"><span>Li e <b>aceito</b>, inclusive o uso dos meus dados de saúde (peso, altura, idade, alergias, alimentação, treinos, sono, passos e batimentos).</span></label>
       ${aviso()}<button class="btn full" data-act="ctAceitar">Aceito</button><button class="btn ghost full" data-act="ctRecusar">Sair</button>`;
     if (tela === 'dona') return cabeca + `<form class="card" id="fDona" onsubmit="return false"><h2 class="disp">Desenvolvedora</h2><label class="f">Sua senha</label><input name="s" type="password" autocomplete="current-password"><p class="sm mut">Primeira vez? Cole aqui a chave de desenvolvedora.</p>${aviso()}<button class="btn full" data-act="ctDona" ${ocupada ? 'disabled' : ''}>${ocupada ? 'Um instante…' : 'Entrar'}</button></form>
       <button class="btn ghost full" data-act="ctVoltar">Voltar</button>`;
@@ -415,7 +416,7 @@ const CONTAS = (() => {
   async function entrar(email, senha) {
     const { sal } = await api('sal', { email }), k = await derivar(senha, sal);
     const j = await api('entrar', { email, prova: k.prova });
-    localStorage.removeItem(LS); DB = carregar();
+    localStorage.removeItem(LS); localStorage.removeItem(REL_LS); DB = carregar();
     guardar({ email, senha, chave: k.chave, ficha: j.ficha, ...doPlano(j), versao: 0, dona: email === DONA });
     if (j.ativa) { try { await puxar(); } catch (err) { localStorage.removeItem(CONTA_LS); throw err; } }
     tela = 'oi'; location.hash = '#/inicio';
@@ -445,7 +446,7 @@ const CONTAS = (() => {
         try {
           const sal = novoSal(), k = await derivar(s, sal);
           const j = await api('dona', { chave: chaveDev, sal, prova: k.prova });
-          chaveDev = ''; localStorage.removeItem('msw_admin'); localStorage.removeItem(LS); DB = carregar();
+          chaveDev = ''; localStorage.removeItem('msw_admin'); localStorage.removeItem(LS); localStorage.removeItem(REL_LS); DB = carregar();
           guardar({ email: DONA, senha: s, chave: k.chave, ficha: j.ficha, pagoAte: j.pagoAte, versao: j.versao, dona: true });
           fecharTudo(); manutencao(); semearFrases(); tela = 'oi'; location.hash = '#/inicio';
         } catch (err) { toast(MSG[err] || 'Não deu certo. Tenta de novo.'); throw err; }
@@ -464,7 +465,7 @@ const CONTAS = (() => {
       return fazer(async () => {
         const sal = novoSal(), k = await derivar(v.senha, sal);
         const j = await api('criar', { email: v.email, sal, prova: k.prova, aceite: CONTRATO_V, contrato: contratoTexto() });
-        localStorage.removeItem(LS); DB = carregar();
+        localStorage.removeItem(LS); localStorage.removeItem(REL_LS); DB = carregar();
         guardar({ email: v.email, senha: v.senha, chave: k.chave, ficha: j.ficha, ...doPlano(j), versao: j.versao });
         manutencao(); semearFrases(); location.hash = '#/inicio';
       });
