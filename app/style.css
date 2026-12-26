@@ -47,7 +47,7 @@ body{background:transparent}
 
 /* layout */
 #app{max-width:520px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;margin:0 -16px 6px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;margin:0 -16px 6px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent)}
 .top .ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;font-size:20px;letter-spacing:.02em}
 .ibtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:18px}
 .avatar{width:42px;height:42px;border-radius:50%;background:var(--pri);display:grid;place-items:center;font-weight:700;font-family:"Space Grotesk",Inter,system-ui,sans-serif;overflow:hidden;border:2px solid var(--acc)}
@@ -59,7 +59,8 @@ body{background:transparent}
 .hello{margin:6px 0 16px}
 .hello h1{font-size:26px}
 .hello p{margin:2px 0 0;color:var(--mut)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;backdrop-filter:blur(6px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+/* sem desfoque (backdrop-filter) em lugar nenhum: no celular ele é refeito a cada quadro e trava a troca de tela */
 .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:700;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
 .lbl a,.lbl button{color:var(--mut);text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}
 .row{display:flex;align-items:center;gap:10px}
@@ -460,7 +461,7 @@ body.naaula #estduvida{bottom:calc(78px + env(safe-area-inset-bottom))}
 .modo svg{width:19px;height:19px}
 .pponto{width:9px;height:9px;border-radius:50%;flex:none}
 .itens.quad,.card.list.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.card.list.quad{background:none;border:0;padding:0;backdrop-filter:none}
+.card.list.quad{background:none;border:0;padding:0}
 .itens.quad>*{margin:0;min-width:0;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px}
 .itens.quad>.hab,.itens.quad>.card.row{display:flex;padding:12px}
 .itens.quad .hab>a.row{flex-direction:column;align-items:flex-start}
@@ -525,8 +526,8 @@ body.fora nav.bn{display:none}
 .dobra .seta{font-style:normal;font-size:24px;color:var(--mut);transition:.18s}
 .dobra[open] .seta{transform:rotate(90deg)}
 /* fundo claro ou de foto: fundinho escuro atrás do que fica solto */
-.fundo-claro .card,.fundo-claro .hab,.fundo-claro .tabs,.fundo-claro .chip:not(.on),.fundo-claro .sum3>div,.fundo-claro .btn.ghost,.fundo-claro .card.list.quad>.li,.fundo-claro .sync{background-color:rgba(24,22,24,.74);backdrop-filter:blur(8px)}
-.fundo-claro .card.list.quad{background:none;backdrop-filter:none}
+.fundo-claro .card,.fundo-claro .hab,.fundo-claro .tabs,.fundo-claro .chip:not(.on),.fundo-claro .sum3>div,.fundo-claro .btn.ghost,.fundo-claro .card.list.quad>.li,.fundo-claro .sync{background-color:rgba(24,22,24,.84)}
+.fundo-claro .card.list.quad{background:none}
 .fundo-claro #app>.lbl,.fundo-claro #app>p,.fundo-claro #app>.empty,.fundo-claro #app>.hello,.fundo-claro #app>.rprog,.fundo-claro #app>.row,.fundo-claro #app>.prog{background:rgba(24,22,24,.66);border-radius:12px;padding:8px 12px;color:var(--tx)}
 .fundo-claro .top{background:rgba(16,14,16,.66)}
 .fundo-claro input,.fundo-claro select,.fundo-claro textarea{background:rgba(24,22,24,.22)}
@@ -537,6 +538,8 @@ body.fora nav.bn{display:none}
 .fundo-claro #app>form>div>input,.fundo-claro #app>form>.grid2>div>input{background:rgba(24,22,24,.7)}
 /* o topo deixa o fundo aparecer */
 .top{background:color-mix(in srgb,var(--bg) 35%,transparent)}
+/* rolou a tela: o topo fecha, pra não misturar com o que passa por trás */
+body.rolou .top{background:color-mix(in srgb,var(--bg) 96%,transparent)}
 
 /* atalhos de 0 a 6 */
 

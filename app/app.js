@@ -2418,6 +2418,7 @@ function trocarTela() {
   window.addEventListener('hashchange', () => { if (location.hash === '#/saude/rotina/novo') { history.replaceState(null, '', '#/saude/rotina'); render(); folhaRotina(null); return; } fecharTudo(); if (location.hash === '#/usuarios' || location.hash === '#/liberacoes') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } trocarTela(); });
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', statusSync);
+  window.addEventListener('scroll', () => document.body.classList.toggle('rolou', window.scrollY > 8), { passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); redesenhar(); } });
   setInterval(sync, MODO ? 60000 : 5 * 60000);
   sync();
