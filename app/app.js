@@ -1046,8 +1046,8 @@ function vFinancas() {
 // sem cartão (ou Carteira) é pago um por um
 const solto = nome => !nome || nome === 'Carteira';
 const rotuloCat = l => (l.categoria || '') + (subDe(l) ? ' › ' + subDe(l) : '');
-const linhaLanc = l => `<div class="li arrasta" data-act="verLanc" data-id="${e(l.id)}" data-pagar="${e(l.id)}"><i style="width:10px;height:10px;border-radius:50%;background:${e(corCat(l.categoria))};flex:none"></i>
-  <div class="sp" style="min-width:0"><b>${e(l.descricao || l.categoria)}</b><div class="xs mut">${dm(l.data)} · ${e(rotuloCat(l))}${l.tipo === 'entrada' && l.cartao ? ' · ' + e(l.cartao) : ''}</div><div class="xs" style="color:${situacao(l)[1]}">● ${situacao(l)[0]}</div></div>
+const linhaLanc = l => `<div class="li arrasta quebra" data-act="verLanc" data-id="${e(l.id)}" data-pagar="${e(l.id)}"><i style="width:10px;height:10px;border-radius:50%;background:${e(corCat(l.categoria))};flex:none"></i>
+  <div class="sp"><b>${e(l.descricao || l.categoria)}</b><div class="xs mut">${dm(l.data)} · ${e(rotuloCat(l))}${l.tipo === 'entrada' && l.cartao ? ' · ' + e(l.cartao) : ''}</div><div class="xs" style="color:${situacao(l)[1]}">● ${situacao(l)[0]}</div></div>
   <b class="${l.tipo === 'entrada' ? 'pos' : 'neg'}" style="white-space:nowrap">${l.tipo === 'entrada' ? '+' : '−'}${brl(l.valor)}</b>
   <button class="ck pg ${pago(l.id) ? 'on' : ''}" data-act="pagar" data-id="${e(l.id)}" aria-label="${l.tipo === 'entrada' ? 'Marcar recebido' : 'Marcar pago'}">✓</button></div>`;
 const doCartao = (lista, nome) => lista.filter(l => l.tipo !== 'entrada' && l.cartao === nome);
@@ -1078,8 +1078,8 @@ function quandoVence(data) {
   const n = diasAte(data);
   return n < 0 ? ['atrasada · venceu ' + dm(data), 'var(--neg)'] : n === 0 ? ['vence hoje', 'var(--neg)'] : n === 1 ? ['vence amanhã', 'var(--neg)'] : ['vence ' + dm(data), n <= 3 ? 'var(--neg)' : 'var(--mut)'];
 }
-const linhaConta = c => { const [txt, cor] = quandoVence(c.data); return `<div class="li"><i style="width:${c.cartao ? '4px;height:30px;border-radius:2px' : '10px;height:10px;border-radius:50%'};background:${e(c.cor)};flex:none"></i>
-  <div class="sp" style="min-width:0"><b>${e(c.nome)}</b><div class="xs" style="color:${cor}">${txt}</div></div><b style="white-space:nowrap">${brl(c.valor)}</b>
+const linhaConta = c => { const [txt, cor] = quandoVence(c.data); return `<div class="li quebra"><i style="width:${c.cartao ? '4px;height:30px;border-radius:2px' : '10px;height:10px;border-radius:50%'};background:${e(c.cor)};flex:none"></i>
+  <div class="sp"><b>${e(c.nome)}</b><div class="xs" style="color:${cor}">${txt}</div></div><b style="white-space:nowrap">${brl(c.valor)}</b>
   <button class="ck pg" ${c.cartao ? `data-act="pagarFatura" data-v="${e(c.cartao)}" data-m="${c.mes}"` : `data-act="pagar" data-id="${e(c.id)}"`} aria-label="Marcar ${e(c.nome)} como pago">✓</button></div>`; };
 function pagarFatura(nome, m) {
   doCartao(lancsDoMes(m), nome).forEach(l => {
@@ -1103,8 +1103,8 @@ function cartaoHtml(nome, m, meses, porMes) {
    <button type="button" class="ibtn" style="width:34px;height:34px;flex:none" data-act="editarCartao" data-v="${e(nome)}" aria-label="Editar ${e(nome)}">✎</button>
    <b style="white-space:nowrap">${brl(total)}</b>${itens.length ? `<button class="ck pg ${quitado ? 'on' : ''}" data-act="pagarCartao" data-v="${e(nome)}" aria-label="Marcar ${e(nome)} como pago">✓</button>` : ''}</div>
   <div class="xs mut" style="margin-top:8px">${[1, 2].map(i => `${MESES[+meses[i].slice(5) - 1].slice(0, 3)} ${brl(soma(doCartao(porMes[i], nome)))}`).join(' · ')}</div>
-  ${aberto ? `<div class="list dentro">${itens.map(l => `<div class="li" data-act="verLanc" data-id="${e(l.id)}"><i style="width:8px;height:8px;border-radius:50%;background:${e(corCat(l.categoria))};flex:none"></i>
-     <div class="sp" style="min-width:0"><b class="sm">${e(l.descricao || l.categoria)}</b><div class="xs mut">${dm(l.data)} · ${e(rotuloCat(l))}</div></div>
+  ${aberto ? `<div class="list dentro">${itens.map(l => `<div class="li quebra" data-act="verLanc" data-id="${e(l.id)}"><i style="width:8px;height:8px;border-radius:50%;background:${e(corCat(l.categoria))};flex:none"></i>
+     <div class="sp"><b class="sm">${e(l.descricao || l.categoria)}</b><div class="xs mut">${dm(l.data)} · ${e(rotuloCat(l))}</div></div>
      <span class="sm" style="white-space:nowrap">${pago(l.id) ? '<span class="pos">✓</span> ' : ''}${brl(l.valor)}</span></div>`).join('') || '<div class="empty">Nada neste mês.</div>'}</div>
    <button class="btn ghost full sm" data-act="novoNoCartao" data-v="${e(nome)}">+ Adicionar cobrança</button>` : ''}</div>`;
 }
@@ -1161,10 +1161,10 @@ document.addEventListener('click', ev => { if (performance.now() - fimArrasto < 
 
 function vCategorias() {
   const cs = T('Fin_Categorias').slice().sort((a, b) => num(a.ordem) - num(b.ordem));
-  return topo('Categorias', { voltar: true }) + `<p class="sm mut">Toque na bolinha pra trocar a cor. O limite é por mês.</p>
+  return topo('Categorias', { voltar: true }) + `<p class="sm mut">Toque na bolinha pra trocar a cor. O limite é em reais, por mês.</p>
   <div class="card list">${cs.map(c => `<div class="li"><input type="color" value="${e(c.cor || '#888888')}" style="width:42px;flex:none" data-on="campo" data-t="Fin_Categorias" data-k="${e(c.nome)}" data-f="cor">
    <div class="sp"><b>${e(c.nome)}</b><div class="xs mut" data-act="subsVer" data-v="${e(c.nome)}">${c.tipo === 'entrada' ? 'entrada' : 'gasto'} · ${plural(subsDe(c.nome).length, 'subcategoria', 'subcategorias')} ›</div></div>
-   ${c.tipo === 'entrada' ? '' : `<input inputmode="decimal" placeholder="limite R$" style="width:110px" value="${num(c.limite_mensal) ? e(c.limite_mensal) : ''}" data-on="campoNum" data-t="Fin_Categorias" data-k="${e(c.nome)}" data-f="limite_mensal">`}
+   ${c.tipo === 'entrada' ? '' : `<input inputmode="decimal" placeholder="limite" style="width:110px" value="${num(c.limite_mensal) ? e(c.limite_mensal) : ''}" data-on="campoNum" data-t="Fin_Categorias" data-k="${e(c.nome)}" data-f="limite_mensal">`}
    <button class="ibtn" style="width:34px;height:34px;color:#FF8A95" data-act="tirarCat" data-id="${e(c.nome)}">×</button></div>`).join('')}</div>
   <button class="btn ghost full" data-act="novaCat">+ Nova categoria</button>`;
 }
@@ -2389,16 +2389,38 @@ function render() {
   app.innerHTML = v(pid, b);
   const nav = document.querySelector('body > nav.bn'); const html = navBar(VIEWS[r] ? location.hash.replace(/^#\/?/, '') : 'inicio');
   if (nav) nav.outerHTML = html; else document.body.insertAdjacentHTML('beforeend', html);
-  pintaDieta(); hidratar(); statusSync(); ajustaRosca(); estAoDesenhar(r); limitar7();
+  pintaDieta(); hidratar(); statusSync(); ajustaRosca(); estAoDesenhar(r); limitar7(); caber();
 }
+/* palavra sem fim (link colado, e-mail, nome sem espaço): só essa coluna encolhe e quebra no meio */
+function semFim(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (/\S{19}/.test(n.data)) return true;
+  return false;
+}
+function caber() {
+  for (const el of $$('#app .sp,#app .lg,#app .catl>*,#app .chip,#app .sum3>*')) if (semFim(el)) el.classList.add('longa');
+  // os três valores lado a lado: a letra diminui até caber; se nem assim, um embaixo do outro
+  for (const g of $$('#app .sum3')) {
+    const bs = [...g.querySelectorAll('b')], sobra = () => g.scrollWidth > g.clientWidth + 1;
+    g.classList.remove('empilha'); bs.forEach(b => b.style.fontSize = '');
+    if (!bs.length || !sobra()) continue;
+    let t = parseFloat(getComputedStyle(bs[0]).fontSize);
+    while (t > 11 && sobra()) { t -= .5; bs.forEach(b => b.style.fontSize = t + 'px'); }
+    if (sobra()) { g.classList.add('empilha'); bs.forEach(b => b.style.fontSize = ''); }
+  }
+}
+let caberDepois = 0;
+addEventListener('resize', () => { clearTimeout(caberDepois); caberDepois = setTimeout(caber, 150); });
+if (document.fonts) document.fonts.ready.then(caber);
 /* transição: o conteúdo entra do lado do atalho tocado e a onda da barra corre até ele */
 let trocaFim = 0;
 const ondaMeio = () => { const o = document.querySelector('body > nav.bn .onda'); if (!o) return null; const r = o.getBoundingClientRect(); return r.width ? r.left + r.width / 2 : null; };
 function trocarTela() {
   const app = $('#app'), antes = ondaMeio(), aula = /^#\/(aula|nota)\//.test(location.hash);
   const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  app.classList.toggle('troca', !aula && !calma);
   render(); window.scrollTo(0, 0);
+  // a classe vai em cada bloco desta vez: se a tela for redesenhada no meio (chegou dado do servidor), não anima de novo
+  if (!aula && !calma) for (const el of app.children) if (!el.matches('.top,.fab,.est-pop,.est-confete,#estduvida,.est-marcao,.baixar-app')) el.classList.add('entra');
   const depois = ondaMeio(), dx = antes !== null && depois !== null ? antes - depois : 0;
   app.style.setProperty('--de-x', Math.abs(dx) < 1 ? '0px' : dx < 0 ? '28px' : '-28px');
   app.style.setProperty('--de-y', Math.abs(dx) < 1 ? '10px' : '0px');
@@ -2407,7 +2429,7 @@ function trocarTela() {
     nav.classList.add('troca');
     nav.querySelector('.onda').animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,.75,.25,1)' });
   }
-  clearTimeout(trocaFim); trocaFim = setTimeout(() => app.classList.remove('troca'), 300);
+  clearTimeout(trocaFim); trocaFim = setTimeout(() => $$('#app>.entra').forEach(x => x.classList.remove('entra')), 300);
 }
 /* ---------- início ---------- */
 (function iniciar() {

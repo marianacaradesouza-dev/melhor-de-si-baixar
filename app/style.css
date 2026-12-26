@@ -47,6 +47,13 @@ body{background:transparent}
 
 /* layout */
 #app{max-width:520px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+/* nada pode deixar a página mais larga que a tela (no celular isso amplia o fundo): o que sobrar é cortado.
+   .longa e .empilha são postas em caber(), só quando precisa, pra não mexer no resto */
+#app{overflow-x:clip;overflow-wrap:break-word}
+#app .longa{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#app .sum3.empilha{grid-template-columns:1fr}
+/* celular bem estreito: linha com setinhas passa o botão pra baixo, em vez de escrever por cima */
+@media (max-width:350px){#app .list .li:has(.ibtn+.ibtn){flex-wrap:wrap}#app .list .li:has(.ibtn+.ibtn)>.sp{min-width:84px}#app .list .li:has(.ibtn+.ibtn)>.chip{margin-left:auto}}
 .top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;margin:0 -16px 6px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent)}
 .top .ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;font-size:20px;letter-spacing:.02em}
 .ibtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:18px}
@@ -614,6 +621,15 @@ body.ouro .top .ttl{color:var(--acc)}
 .list .li .sp{min-width:0}
 .list .li .ibtn{flex:none}
 .li input[data-f=limite_mensal]{width:94px!important;flex:none}
+/* nome comprido ganha espaço (do campo de limite ou passando o valor pra baixo), em vez de escrever por cima */
+#app .li:has(>input[data-f=limite_mensal]){gap:8px;flex-wrap:wrap}
+#app .li:has(>input[data-f=limite_mensal])>input[type=color]{width:36px!important}
+#app .li>input[data-f=limite_mensal]{flex:1 0 62px;max-width:94px;min-width:62px;padding-left:8px;padding-right:8px}
+#app .li:has(>input[data-f=limite_mensal])>.ibtn{margin-left:auto}
+#app .li.quebra{flex-wrap:wrap}
+#app .li.quebra>:last-child{margin-left:auto}
+#app .li:has(>input[data-f=limite_mensal])>.sp:not(.longa),#app .li.quebra>.sp:not(.longa){min-width:min-content}
+@media (max-width:350px){#app .li:has(>input[data-f=limite_mensal]){gap:6px}#app .li:has(>input[data-f=limite_mensal])>.ibtn{width:30px!important}}
 /* tela de trazer os dados do app antigo */
 .imp{position:fixed;inset:0;z-index:90;background:#0B0A0Bf5;display:flex;align-items:center;justify-content:center;padding:26px}
 .imp-caixa{width:min(360px,100%);text-align:center}
@@ -877,7 +893,7 @@ nav.bn.prev .plus{cursor:default}
 @media (max-width:340px){nav.bn{left:5px;right:5px;padding:0 14px}nav.bn .plus{width:38px;height:38px;margin:0 4px 3px;font-size:24px}nav.bn a>svg:not(.onda){width:20px;height:20px}nav.bn.cheia a{font-size:8.4px;letter-spacing:-.25px}}
 
 /* ---------- transição entre telas e listas compridas ---------- */
-#app.troca>:not(.top,.fab,.est-pop,.est-confete,#estduvida,.est-marcao,.baixar-app){animation:tela-entra .22s cubic-bezier(.2,.75,.25,1) backwards}
+#app>.entra{animation:tela-entra .22s cubic-bezier(.2,.75,.25,1) backwards}
 @keyframes tela-entra{from{opacity:0;transform:translate(var(--de-x,0px),var(--de-y,10px))}}
 nav.bn.troca a.on::before,nav.bn.troca a.on::after{animation:linha-surge .32s ease-in backwards}
 @keyframes linha-surge{from{opacity:0}}

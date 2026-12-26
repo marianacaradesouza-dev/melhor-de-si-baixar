@@ -234,7 +234,7 @@ function barrasCarta(g) {
   const max = Math.max(...g.map(x => x[1]));
   return `<div class="est-graf">${g.map(([r, v, t], i) => `<div><b>${e(t)}</b><i style="height:${Math.max(6, v / max * 110)}px;animation-delay:${i * .15}s"></i><span>${e(r)}</span></div>`).join('')}</div>`;
 }
-function vAula(id) {
+function vAula(id = '') {
   if (!AULA || AULA.id !== id) AULA = abrirAula(id);
   if (!AULA) return topo('Estudos', { voltar: true }) + '<div class="card empty">Essa aula não está disponível.<br><br><a class="btn" href="#/estudos">Voltar pros estudos</a></div>';
   if (AULA.fim) return vFimAula();

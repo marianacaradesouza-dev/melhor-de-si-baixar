@@ -323,7 +323,7 @@ const CONTAS = (() => {
     const br = d => d ? d.split('-').reverse().join('/') : 'nunca';
     const velhas = admin.filter(u => u.faxina).length, n = admin.filter(u => marcadas.has(u.id)).length, pagas = admin.filter(u => u.ativa && !conferindo(u)).length;
     const informou = admin.filter(u => u.informou).sort((a, b) => a.informou.localeCompare(b.informou));
-    const abas = `<div class="tabs"><a href="#" class="${abaUsu === 'contas' ? 'on' : ''}" data-act="ctAba" data-v="contas">Contas</a>${pixAdmin ? `<a href="#" class="${abaUsu === 'informou' ? 'on' : ''}" data-act="ctAba" data-v="informou">Informou pagamento${informou.length ? ` (${informou.length})` : ''}</a>` : ''}</div>`;
+    const abas = !pixAdmin ? '' : `<div class="tabs"><a href="#" class="${abaUsu === 'contas' ? 'on' : ''}" data-act="ctAba" data-v="contas">Contas</a><a href="#" class="${abaUsu === 'informou' ? 'on' : ''}" data-act="ctAba" data-v="informou">Informou pagamento${informou.length ? ` (${informou.length})` : ''}</a></div>`;
     if (pixAdmin && abaUsu === 'informou') return topo('Usuários', { voltar: true }) + abas + (informou.map(cartaoInformou).join('') || '<div class="card empty">Ninguém informou pagamento.</div>')
       + '<p class="mut sm">Confira sempre no extrato do banco. Comprovante pode ser falsificado.</p>';
     return topo('Usuários', { voltar: true }) + abas + (pixAdmin && !pixAdmin.pix ? formPix() : '') + `<p class="mut sm">${plural(admin.length, 'conta', 'contas')} · ${pagas} em dia</p>`
