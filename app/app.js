@@ -1575,6 +1575,13 @@ function rodaLigar(painel, itens) {
   lista.scrollTop = k * 74;
   lista.addEventListener('scroll', girar, { passive: true });
   girar();
+  // só o item do meio abre: tocar em qualquer lugar (menos no ✕) vai pra página dele; pra escolher outro, arrasta.
+  // Teclado e .click() do código (detail 0) seguem direto.
+  painel.addEventListener('click', ev => {
+    const sel = lista.querySelector('.it.meio');
+    if (!sel || !ev.detail || ev.target.closest('.mr-x') || ev.target.closest('.it') === sel) return;
+    ev.preventDefault(); ev.stopPropagation(); sel.click();
+  }, true);
 }
 function camada(html, sel) {
   fecharTudo();
