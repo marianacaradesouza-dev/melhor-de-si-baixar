@@ -12,7 +12,7 @@ const RELOGIOS = [
   ['xia', 'Xiaomi / Redmi', 'Mi Fitness', [['Xiaomi Watch S4', 'redondo'], ['Redmi Watch 5', 'quadrado'], ['Smart Band 9', 'pulseira']]],
   ['ama', 'Amazfit', 'Zepp', [['Amazfit Bip 6', 'quadrado'], ['Amazfit Active 2', 'redondo'], ['Amazfit GTR 4', 'redondo']]],
   ['gar', 'Garmin', 'Garmin Connect', [['Forerunner 165', 'redondo'], ['Venu 3', 'redondo'], ['Vivoactive 5', 'redondo']]],
-  ['fit', 'Fitbit / Pixel', 'Fitbit', [['Pixel Watch 3', 'redondo'], ['Versa 4', 'quadrado'], ['Charge 6', 'pulseira']]],
+  ['fit', 'Fitbit / Pixel', 'Google Health', [['Pixel Watch 3', 'redondo'], ['Versa 4', 'quadrado'], ['Charge 6', 'pulseira']]],
   ['hua', 'Huawei', 'Huawei Health', [['Watch GT 5', 'redondo'], ['Band 10', 'pulseira']]]
 ];
 const relDesenho = (d, n) => `<svg width="${n}" height="${n}" viewBox="0 0 64 64" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${REL_DESENHOS[d]}</svg>`;

@@ -61,7 +61,9 @@ const mesAdd = (m, n) => addMonths(m + '-01', n).slice(0, 7);
 const mesNome = m => MESES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 const dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
 const dataLonga = s => { const d = parse(s); return DOWL[DOW[d.getDay()]] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
-const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// um formatador só: criar um a cada valor deixava as telas de dinheiro lentas
+const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = v => REAIS.format(Number(v || 0));
 const num = s => {
   if (typeof s === 'number') return s;
   s = String(s ?? '').trim();
@@ -207,16 +209,22 @@ async function copiaImg(de, para) {
   const c = await caches.open(IMGC); const r = await c.match(imgKey(de));
   if (r) { await c.put(imgKey(para), r.clone()); if (imgMem[de]) imgMem[para] = imgMem[de]; }
 }
+// foto que já carregou fica na memória, e na próxima troca de tela aparece na hora
+const QUENTES = new Map();
+function esquentar(u) {
+  if (u && !QUENTES.has(u)) { const i = new Image(); i.src = u; if (i.decode) i.decode().catch(() => { }); QUENTES.set(u, i); }
+  return u;
+}
 function hidratar() {
   $$('[data-autor]').forEach(async el => {
-    const u = await fotoAutor(el.dataset.autor); if (!u) return;
+    const u = esquentar(await fotoAutor(el.dataset.autor)); if (!u) return;
     el.style.backgroundImage = `url("${u}")`; el.parentElement.classList.add('com-foto');
   });
   $$('[data-foto-fundo]').forEach(async el => {
-    const u = await imgUrl(el.dataset.fotoFundo); if (u) el.style.backgroundImage = `linear-gradient(180deg,rgba(10,9,10,.05) 20%,rgba(10,9,10,.88) 88%),url("${u}")`;
+    const u = esquentar(await imgUrl(el.dataset.fotoFundo)); if (u) el.style.backgroundImage = `linear-gradient(180deg,rgba(10,9,10,.05) 20%,rgba(10,9,10,.88) 88%),url("${u}")`;
   });
   $$('[data-img]').forEach(async el => {
-    const u = await imgUrl(el.dataset.img); if (!u) return;
+    const u = esquentar(await imgUrl(el.dataset.img)); if (!u) return;
     if (el.tagName === 'IMG') el.src = u; else el.style.backgroundImage = `url("${u}")`;
   });
 }
@@ -638,7 +646,7 @@ function topo(titulo, opt = {}) {
     ${opt.voltar ? '' : `<a class="avatar" href="#/perfil">${foto ? `<img data-img="${e(foto)}" alt="">` : e((nome.match(/\b\w/g) || ['M', 'S']).slice(0, 2).join('').toUpperCase())}</a>`}</div>`;
 }
 /* a "onda" em volta do atalho aberto: o contorno sobe, abraça o ícone e desce */
-const ONDA = '<svg class="onda" viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path class="dentro" d="M0 61C13 61 14 54 16 42L17 24C19 10 28 6 50 6S81 10 83 24L84 42C86 54 87 61 100 61V64H0Z"/><path class="linha" d="M0 61C13 61 14 54 16 42L17 24C19 10 28 6 50 6S81 10 83 24L84 42C86 54 87 61 100 61"/></svg>';
+const ONDA = '<svg class="onda" viewBox="0 0 170 66" preserveAspectRatio="none" aria-hidden="true"><path class="dentro" d="M0 63C22 63 28 54 33 38C39 17 48 6 70 6H100C122 6 131 17 137 38C142 54 148 63 170 63V66H0Z"/><path class="linha" d="M0 63C22 63 28 54 33 38C39 17 48 6 70 6H100C122 6 131 17 137 38C142 54 148 63 170 63"/></svg>';
 function navBar(p, prev) {
   const b = barra(), bate = id => ATALHOS[id][3](p), ativo = b.find(id => SUBTOPICOS.includes(id) && bate(id)) || b.find(bate), meio = Math.ceil(b.length / 2);
   const a = id => { const [t, ic, h] = ATALHOS[id], on = id === ativo; return `<a href="#/${h}" class="${on ? 'on' : ''}">${on ? ONDA : ''}${ic}<i></i><span>${t}</span></a>`; };
@@ -2376,6 +2384,24 @@ function render() {
   if (nav) nav.outerHTML = html; else document.body.insertAdjacentHTML('beforeend', html);
   pintaDieta(); hidratar(); statusSync(); ajustaRosca(); estAoDesenhar(r); limitar7();
 }
+/* transição: o conteúdo entra do lado do atalho tocado e a onda da barra corre até ele */
+let trocaFim = 0;
+const ondaMeio = () => { const o = document.querySelector('body > nav.bn .onda'); if (!o) return null; const r = o.getBoundingClientRect(); return r.width ? r.left + r.width / 2 : null; };
+function trocarTela() {
+  const app = $('#app'), antes = ondaMeio(), aula = /^#\/(aula|nota)\//.test(location.hash);
+  const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  app.classList.toggle('troca', !aula && !calma);
+  render(); window.scrollTo(0, 0);
+  const depois = ondaMeio(), dx = antes !== null && depois !== null ? antes - depois : 0;
+  app.style.setProperty('--de-x', Math.abs(dx) < 1 ? '0px' : dx < 0 ? '28px' : '-28px');
+  app.style.setProperty('--de-y', Math.abs(dx) < 1 ? '10px' : '0px');
+  if (Math.abs(dx) >= 1 && !calma) {
+    const nav = document.querySelector('body > nav.bn');
+    nav.classList.add('troca');
+    nav.querySelector('.onda').animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,.75,.25,1)' });
+  }
+  clearTimeout(trocaFim); trocaFim = setTimeout(() => app.classList.remove('troca'), 300);
+}
 /* ---------- início ---------- */
 (function iniciar() {
   const hp = new URLSearchParams(location.hash.slice(1));
@@ -2389,7 +2415,7 @@ function render() {
   if (novoItem && !CONTAS.portao()) folhaRotina(null);
   // pop-up do dia de revisão: pra quem tem o Modo caveira, assim que entra no app
   if (!MODO && !CONTAS.portao() && (meuCaveira() || {}).id && diaRevisao(today()) && !cfg('rev_visto|' + today())) popRevisao();
-  window.addEventListener('hashchange', () => { if (location.hash === '#/saude/rotina/novo') { history.replaceState(null, '', '#/saude/rotina'); render(); folhaRotina(null); return; } fecharTudo(); if (location.hash === '#/usuarios' || location.hash === '#/liberacoes') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#/saude/rotina/novo') { history.replaceState(null, '', '#/saude/rotina'); render(); folhaRotina(null); return; } fecharTudo(); if (location.hash === '#/usuarios' || location.hash === '#/liberacoes') CONTAS.recarregarUsuarios(); if (location.hash === '#/pagamento') CONTAS.sync(); if (!location.hash.startsWith('#/treinar')) { clearInterval(timerTA); if (TA && TA.fim) TA = null; } trocarTela(); });
   window.addEventListener('online', () => sync());
   window.addEventListener('offline', statusSync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); redesenhar(); } });
