@@ -637,10 +637,12 @@ function topo(titulo, opt = {}) {
   return `<div class="top">${esq}<div class="ttl">${e(titulo)}</div><span class="sync"></span>
     ${opt.voltar ? '' : `<a class="avatar" href="#/perfil">${foto ? `<img data-img="${e(foto)}" alt="">` : e((nome.match(/\b\w/g) || ['M', 'S']).slice(0, 2).join('').toUpperCase())}</a>`}</div>`;
 }
+/* a "onda" em volta do atalho aberto: o contorno sobe, abraça o ícone e desce */
+const ONDA = '<svg class="onda" viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path class="dentro" d="M0 61C13 61 14 54 16 42L17 24C19 10 28 6 50 6S81 10 83 24L84 42C86 54 87 61 100 61V64H0Z"/><path class="linha" d="M0 61C13 61 14 54 16 42L17 24C19 10 28 6 50 6S81 10 83 24L84 42C86 54 87 61 100 61"/></svg>';
 function navBar(p, prev) {
   const b = barra(), bate = id => ATALHOS[id][3](p), ativo = b.find(id => SUBTOPICOS.includes(id) && bate(id)) || b.find(bate), meio = Math.ceil(b.length / 2);
-  const a = id => { const [t, ic, h] = ATALHOS[id]; return `<a href="#/${h}" class="${id === ativo ? 'on' : ''}">${ic}<span>${t}</span></a>`; };
-  return `<nav class="bn${prev ? ' prev' : ''}${b.length ? b.length > 5 ? ' cheia' : '' : ' vazia'}"><div class="lado">${b.slice(0, meio).map(a).join('')}</div><button class="plus" ${prev ? '' : 'data-act="rapido"'} aria-label="Adicionar">+</button><div class="lado">${b.slice(meio).map(a).join('')}</div></nav>`;
+  const a = id => { const [t, ic, h] = ATALHOS[id], on = id === ativo; return `<a href="#/${h}" class="${on ? 'on' : ''}">${on ? ONDA : ''}${ic}<i></i><span>${t}</span></a>`; };
+  return `<nav class="bn${prev ? ' prev' : ''}${b.length ? b.length > 4 ? ' cheia' : '' : ' vazia'}"><div class="lado">${b.slice(0, meio).map(a).join('')}</div><button class="plus" ${prev ? '' : 'data-act="rapido"'} aria-label="Adicionar">+</button><div class="lado">${b.slice(meio).map(a).join('')}</div></nav>`;
 }
 /* ---------- foto do autor da frase ---------- */
 const APELIDOS = { 'James Allen': 'James Allen (author)', 'Tomás de Kempis': 'Thomas à Kempis', 'La Rochefoucauld': 'François de La Rochefoucauld (writer)', 'Santo Agostinho': 'Agostinho de Hipona', 'Buda': 'Siddhartha Gautama', 'Nietzsche': 'Friedrich Nietzsche', 'Shakespeare': 'William Shakespeare', 'Dante': 'Dante Alighieri', 'Kant': 'Immanuel Kant', 'Rousseau': 'Jean-Jacques Rousseau', 'Kierkegaard': 'Søren Kierkegaard', 'Gandhi': 'Mahatma Gandhi', 'Goethe': 'Johann Wolfgang von Goethe', 'Horácio': 'Quinto Horácio Flaco', 'Cícero': 'Marco Túlio Cícero', 'Squire Bill Widener': '' };
