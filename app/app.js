@@ -598,7 +598,7 @@ const ATALHOS = {
   perfil: ['Perfil', svgP('M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6'), 'perfil', p => /^perfil/.test(p)],
   rotina: ['Rotina', svgP('M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3 2'), 'saude/rotina', p => /^saude\/rotina/.test(p)],
   estudos: ['Estudos', svgP(LIVRO), 'estudos', p => /^(estudos|aula|nota)/.test(p)],
-  relogio: ['Relógio', svgP('M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M9 8l1-5h4l1 5M9 16l1 5h4l1-5M12 10v2l1.500 1'), 'saude/relogio', p => /^saude\/relogio/.test(p)],
+  aparelhos: ['Conectar aparelhos', svgP('M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M9 8l1-5h4l1 5M9 16l1 5h4l1-5M12 10v2l1.500 1'), 'aparelhos', p => /^aparelhos/.test(p)],
   /* subtópicos: levam direto pra uma parte de dentro */
   projetos: ['Projetos', svgP('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.5 1.300.5 2.100h6c0-.8-.1-1.600.5-2.100A6 6 0 0 0 12 3Z'), 'evolucao/proj', p => /^(evolucao\/proj|projeto\/)/.test(p)],
   metas: ['Metas', svgP('M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M12 12h.010'), 'evolucao/meta', p => /^evolucao\/meta/.test(p)],
@@ -612,7 +612,7 @@ const ATALHOS = {
 };
 const ATALHOS_GRUPOS = [
   ['Categorias principais', 'Abrem a aba inteira', ['inicio', 'saude', 'estudos', 'financas', 'evolucao']],
-  ['Saúde', 'Vai direto', ['treinos', 'alimentacao', 'rotina', 'relogio']],
+  ['Saúde', 'Vai direto', ['treinos', 'alimentacao', 'rotina']],
   ['Evolução', 'Vai direto', ['projetos', 'metas', 'habitos']],
   ['Finanças', 'Vai direto', ['contas', 'cartoes', 'caixinhas', 'categorias']],
   ['Estudos', 'Vai direto', ['revisao', 'anotacoes']],
@@ -814,12 +814,13 @@ function modoBt(t) {
   const m = modoDe(t), b = (v, nome, d) => `<button class="${m === v ? 'on' : ''}" data-act="modoVer" data-t="${t}" data-v="${v}" aria-label="${nome}" aria-pressed="${m === v}">${svgP(d)}</button>`;
   return `<div class="modo">${b('quad', 'Ver em quadrados', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z')}${b('lista', 'Ver em lista', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01')}</div>`;
 }
-function vSaude(aba, sub) {
+function vSaude(aba) {
   if (aba === 'habitos') { setTimeout(() => location.replace('#/evolucao/hab'), 0); return ''; }
-  aba = ['alimentacao', 'treinos', 'rotina', 'relogio'].includes(aba) ? aba : (ST.saudeAba || 'treinos'); ST.saudeAba = aba;
-  const tabs = `<div class="tabs saude"><a href="#/saude/treinos" class="${aba === 'treinos' ? 'on' : ''}">Treinos</a><a href="#/saude/alimentacao" class="${aba === 'alimentacao' ? 'on' : ''}">Alimentação</a><a href="#/saude/rotina" class="${aba === 'rotina' ? 'on' : ''}">Rotina</a><a href="#/saude/relogio" class="${aba === 'relogio' ? 'on' : ''}">Relógio</a></div>`;
-  return topo('Saúde') + tabs + (aba === 'alimentacao' ? abaAlimentacao() : aba === 'rotina' ? abaRotina() : aba === 'relogio' ? abaRelogio(sub) : abaTreinos());
+  aba = ['alimentacao', 'treinos', 'rotina'].includes(aba) ? aba : (ST.saudeAba || 'treinos'); ST.saudeAba = aba;
+  const tabs = `<div class="tabs"><a href="#/saude/treinos" class="${aba === 'treinos' ? 'on' : ''}">Treinos</a><a href="#/saude/alimentacao" class="${aba === 'alimentacao' ? 'on' : ''}">Alimentação</a><a href="#/saude/rotina" class="${aba === 'rotina' ? 'on' : ''}">Rotina</a></div>`;
+  return topo('Saúde') + tabs + (aba === 'alimentacao' ? abaAlimentacao() : aba === 'rotina' ? abaRotina() : abaTreinos());
 }
+const vAparelhos = sub => topo('Conectar aparelhos') + abaRelogio(sub);
 function abaHabitos() {
   const hoje = today();
   const todos = habitosAtivos();
@@ -1515,11 +1516,12 @@ function abrirMenu() {
   const nome = pf('nome') || 'Seu nome', nPed = CONTAS.ehDev() ? pedidos().filter(p => !p.ok).length : 0;
   const itens = [];
   const it = (h, i, t, s = '', extra = '') => itens.push({ h: '#/' + h, i, t, s, extra });
-  ['inicio', 'saude', 'relogio', 'evolucao', 'estudos', 'financas', 'analises'].forEach(k => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0]));
+  ['inicio', 'saude', 'evolucao', 'estudos', 'financas', 'analises'].forEach(k => it(ATALHOS[k][2], ATALHOS[k][1], ATALHOS[k][0]));
   if (CONTAS.ativo() && CONTAS.resumoPagamento()) it('pagamento', IC.cart, 'Pagamento', CONTAS.resumoPagamento());
   it('perfil', ATALHOS.perfil[1], 'Perfil');
   it('config', svgP('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'), 'Configurações');
   it('widgets', ATALHOS.widgets[1], 'Widgets');
+  it('aparelhos', ATALHOS.aparelhos[1], 'Conectar aparelhos');
   it('backup', svgP('M12 4v11M7 10l5 5 5-5M5 20h14'), 'Backup');
   it('ajuda', svgP('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17.5v.01M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0'), 'Ajuda');
   if (CONTAS.ativo() && !CONTAS.ehDev()) itens.push({ h: CONTAS.linkSuporte(), i: svgP('M3 6h18v12H3zM3 7l9 6 9-6'), t: 'Falar com o suporte' });
@@ -2357,7 +2359,7 @@ function vAnalises(aba) {
 }
 
 /* ---------- roteador ---------- */
-const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, processo: vProcesso, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), liberacoes: () => CONTAS.vLiberacoes(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
+const VIEWS = { sugerido: vSugerido, inicio: vInicio, saude: vSaude, aparelhos: vAparelhos, habito: vHabito, treino: vTreino, treinar: vTreinar, exercicios: vBiblioteca, financas: vFinancas, categorias: vCategorias, cartoes: vCartoes, contas: vContas, caixinhas: vCaixinhas, evolucao: vEvolucao, projetos: () => vEvolucao('proj'), projeto: vProjeto, processo: vProcesso, organizacao: vOrganizacao, widgets: vWidgets, contagem: vContagem, analises: vAnalises, lixeira: vLixeira, perfil: vPerfil, aparencia: vAparencia, config: vConfig, backup: vBackup, ajuda: vAjuda, estudos: vEstudos, usuarios: () => CONTAS.vUsuarios(), liberacoes: () => CONTAS.vLiberacoes(), pagamento: () => CONTAS.vPagamento(), pedidos: vPedidos, aula: vAula, nota: vNota };
 const MODO = new URLSearchParams(location.search).get('w'), WID = new URLSearchParams(location.search).get('id') || '';
 function render() {
   const app = $('#app');

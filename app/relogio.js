@@ -87,7 +87,7 @@ function relHabitoAuto(id) {
   <label class="row rel-liga"><span class="sp">Pelos passos do relógio</span><input type="checkbox" data-on="relAuto" data-id="${e(id)}" ${r ? 'checked' : ''}></label>
   ${r ? `<div class="row rel-meta"><button class="ibtn" data-act="relMeta" data-id="${e(id)}" data-n="-500" aria-label="Diminuir meta">−</button><div class="sp"><b>${relNum(r.meta)}</b><div class="xs mut">meta de passos por dia</div></div><button class="ibtn" data-act="relMeta" data-id="${e(id)}" data-n="500" aria-label="Aumentar meta">+</button></div>` : ''}
   <p class="xs mut" style="margin:10px 0 0">Só no app instalado, com o relógio ligado à Conexão Saúde. Ele marca quando você abre o app. Tocar no dia continua marcando ou desmarcando na mão.</p>
-  ${r && !relLigado() ? '<a class="btn ghost full" style="margin-top:12px" href="#/saude/relogio">Conectar relógio</a>' : ''}</div>`;
+  ${r && !relLigado() ? '<a class="btn ghost full" style="margin-top:12px" href="#/aparelhos">Conectar relógio</a>' : ''}</div>`;
 }
 
 /* ----- telas ----- */
@@ -111,7 +111,7 @@ function relTelaMarcas() {
   const lista = modoDe('rel') === 'lista';
   return `<h2 class="disp">Qual é o seu relógio?</h2><p class="sm mut" style="margin:4px 0 12px">Passos, sono e batimentos, pela Conexão Saúde.</p>
   ${relNativo() ? '' : relAvisoSite()}${modoBt('rel')}
-  <div class="rel-itens ${lista ? '' : 'quad'}">${RELOGIOS.map(([id, nome, app]) => `<a class="card rel-item" href="#/saude/relogio/${id}">${relDesenho('redondo', lista ? 48 : 72)}
+  <div class="rel-itens ${lista ? '' : 'quad'}">${RELOGIOS.map(([id, nome, app]) => `<a class="card rel-item" href="#/aparelhos/${id}">${relDesenho('redondo', lista ? 48 : 72)}
     <span class="sp"><b>${e(nome)}</b><small>${id === 'hua' ? 'precisa de um app extra' : e(app)}</small></span>${lista ? '<span class="mut">›</span>' : ''}</a>`).join('')}</div>
   <button class="btn ghost full" data-act="relNaoTenho">Não tenho relógio</button>`;
 }
@@ -120,7 +120,7 @@ function relTelaModelos([id, nome, app, modelos]) {
   const { marca, modelo } = relEscolhido();
   const eu = marca === id ? modelo : '';
   const item = (m, d) => `<button class="card rel-item ${eu === m ? 'on' : ''}" data-act="relModelo" data-marca="${id}" data-v="${e(m)}">${d ? relDesenho(d, lista ? 40 : 72) : ''}<span class="sp"><b>${e(m)}</b></span></button>`;
-  return `${relVoltar('saude/relogio/marcas', 'Trocar marca')}<h2 class="disp">${e(nome)}</h2>${modoBt('relm')}
+  return `${relVoltar('aparelhos/marcas', 'Trocar marca')}<h2 class="disp">${e(nome)}</h2>${modoBt('relm')}
   <div class="rel-itens ${lista ? '' : 'quad'}">${modelos.map(([m, d]) => item(m, d)).join('')}${item('Outro modelo', '')}</div>
   ${eu ? relPassos(eu, app, id) : '<p class="sm mut" style="text-align:center">Toque no seu modelo pra ver como conectar.</p>'}`;
 }
@@ -129,7 +129,7 @@ function relPassos(modelo, app, id) {
   let botao = '';
   if (sit === 'nao') botao = '<p class="sm" style="margin:10px 0 0">Este celular não tem a Conexão Saúde (precisa de Android 9 ou mais novo).</p>';
   else if (sit === 'instalar') botao = '<button class="btn full" data-act="relInstalar">Instalar a Conexão Saúde</button>';
-  else if (sit === 'sim') botao = relLigado() ? '<a class="btn full" href="#/saude/relogio">Conectado ✓ · ver meus dados</a>'
+  else if (sit === 'sim') botao = relLigado() ? '<a class="btn full" href="#/aparelhos">Conectado ✓ · ver meus dados</a>'
     : '<button class="btn full" data-act="relConectar">Conectar</button><button class="btn ghost full" style="margin-top:8px" data-act="relAjustes">Permissões</button>';
   return `<div class="card rel-passos" id="relPassos"><b>${e(modelo)}</b><ol>
     <li>Abra o app <b>${e(app)}</b> e sincronize o relógio.</li>
@@ -157,7 +157,7 @@ function relTelaDados() {
     return `<div class="li"><span class="sp">${ds === hoje ? 'Hoje' : e(DOWL[DOW[parse(ds).getDay()]].slice(0, 3)) + ' ' + dm(ds)}</span><span class="rel-col">${x.passos === undefined ? '—' : relNum(x.passos)}<small>passos</small></span><span class="rel-col">${relHoras(x.sono)}<small>sono</small></span><span class="rel-col">${x.bpm || '—'}<small>bpm</small></span></div>`;
   }).join('')}</div>`}
   ${falta.length ? `<p class="sm mut">Sem permissão pra ler: ${falta.join(', ')}. Toque em Permissões.</p>` : ''}
-  <div class="row" style="gap:10px"><a class="btn ghost sp" href="#/saude/relogio/marcas">Trocar relógio</a><button class="btn ghost sp" data-act="relAjustes">Permissões</button></div>`;
+  <div class="row" style="gap:10px"><a class="btn ghost sp" href="#/aparelhos/marcas">Trocar relógio</a><button class="btn ghost sp" data-act="relAjustes">Permissões</button></div>`;
 }
 const relMinutos = (dormiu, acordou) => {
   const m = t => { const [h, mi] = String(t).split(':').map(Number); return h * 60 + mi; };
@@ -167,7 +167,7 @@ function relTelaSono() {
   const hoje = today();
   const [dormiu, acordou] = String(cfg('sono|' + hoje) || '23:00|05:00').split('|');
   const anotados = [...Array(7)].map((_, i) => addDays(hoje, -i)).filter(ds => cfg('sono|' + ds));
-  return `${relVoltar('saude/relogio/marcas', 'Tenho relógio')}<h2 class="disp">Meu sono</h2>
+  return `${relVoltar('aparelhos/marcas', 'Tenho relógio')}<h2 class="disp">Meu sono</h2>
   <form class="card" onsubmit="return false" id="fSono"><label class="row"><span class="sp">Dormi às</span><input type="time" name="dormiu" value="${e(dormiu)}" style="width:130px" required></label>
   <label class="row" style="margin-top:10px"><span class="sp">Acordei às</span><input type="time" name="acordou" value="${e(acordou)}" style="width:130px" required></label>
   <button class="btn full" style="margin-top:14px" data-act="relSono">Salvar a noite de hoje</button></form>
@@ -182,7 +182,7 @@ const RELOGIO_ACT = {
     setCfg('relogio', d.marca + '|' + d.v); render();
     const c = $('#relPassos'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   },
-  relNaoTenho: () => { setCfg('relogio', 'nao|'); location.hash = '#/saude/relogio/sono'; },
+  relNaoTenho: () => { setCfg('relogio', 'nao|'); location.hash = '#/aparelhos/sono'; },
   relConectar: () => MSApp.saudeConectar(),
   relAjustes: () => MSApp.saudeAjustes(),
   relInstalar: () => MSApp.saudeInstalar(),

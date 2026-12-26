@@ -846,7 +846,6 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2
 @media (max-width:340px){nav.bn{padding-left:2px;padding-right:2px}nav.bn a{font-size:10px;letter-spacing:-.2px}nav.bn .plus{width:46px;height:46px}.ps-sos a:last-child{flex:1.5}.ps-sos a:last-child strong{font-size:12px}}
 
 /* ---------- relógio ---------- */
-.tabs.saude a{font-size:13px;padding:9px 1px}
 .rel-voltar{display:inline-flex;align-items:center;min-height:36px;font-size:13px;color:var(--acc);margin-bottom:6px}
 .rel-itens{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .rel-item{display:flex;align-items:center;gap:14px;margin:0;padding:10px 14px;text-align:left;width:100%;color:var(--tx);font:inherit;min-height:60px}
