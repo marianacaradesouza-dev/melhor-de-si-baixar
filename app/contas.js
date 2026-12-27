@@ -343,7 +343,7 @@ const CONTAS = (() => {
   /* ---------- Liberações: o que cada pessoa pode ver ---------- */
   // legado: o Modo caveira já vinha liberado pra todos e é bloqueado por pessoa (coluna própria no servidor)
   const RECURSOS = [
-    { k: 'assistente', nome: 'Assistente', desc: 'Falar ou escrever pra criar gasto, tarefa, evento, hábito e projeto.' },
+    { k: 'assistente', nome: 'Brisa (assistente)', desc: 'Falar ou escrever pra criar gasto, tarefa, evento, hábito e projeto.' },
     { k: 'rotinapro', nome: 'Rotina profissional', desc: 'Seletor Pessoal e Profissional na Rotina: itens mensais, fechamento com etapas, Aguardando, Manual e fechamento do dia.' },
     { k: 'pilares', nome: 'Caveira com os pilares', desc: 'Em construção. O desenho da caveira no Modo caveira, “Meus pilares” no Perfil e a escolha de pilar nos hábitos e na Rotina.', meu: true },
     { k: 'caveira', nome: 'Modo caveira', desc: 'Desafios, pop-ups e reflexões.', legado: true }

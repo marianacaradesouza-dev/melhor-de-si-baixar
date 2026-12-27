@@ -1785,7 +1785,7 @@ const ACT = {
   fechar: fecharTudo,
   voltar: () => { if (history.length > 1) history.back(); else location.hash = '#/inicio'; },
   ir: d => { location.hash = d.h; },
-  rapido: () => folha(`<h2>Adicionar</h2>${assisOn() ? '<button class="btn full" data-act="asAbrir">🎤 Falar ou escrever</button>' : ''}<div class="qa">
+  rapido: () => folha(`<h2>Adicionar</h2>${assisOn() ? '<button class="btn full" data-act="asAbrir">🎤 Falar com a Brisa</button>' : ''}<div class="qa">
     <button data-act="novoLanc"><span>💸</span>Gasto ou entrada</button><button data-act="novoHabito"><span>✅</span>Hábito</button>
     <button data-act="novoProjeto"><span>🗂</span>Projeto</button><button data-act="novoProjeto" data-v="meta"><span>🎯</span>Meta</button><button data-act="anotarFora"><span>🍽</span>Comi fora do plano</button>
     <button data-act="ir" data-h="#/perfil"><span>⚖️</span>Peso de hoje</button><button data-act="agua" data-n="0.25"><span>💧</span>+ 1 copo d'água</button></div>`),

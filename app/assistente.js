@@ -1,4 +1,4 @@
-/* Assistente: a pessoa fala ou escreve, o app entende e mostra o que vai salvar.
+/* Brisa, a assistente: a pessoa fala ou escreve, o app entende e mostra o que vai salvar.
    Nada sai do aparelho pra entender o texto (são regras daqui mesmo) e nada é salvo sem ela confirmar. */
 const assisOn = () => typeof CONTAS === 'undefined' || CONTAS.libera('assistente'); // por enquanto só a desenvolvedora vê
 
@@ -66,6 +66,7 @@ const AS_NUMEROS = `(?:${AS_PAL})(?:(?: e | )(?:${AS_PAL}))*`;
 const AS_TROCAS = [
   // cumprimento e conversa mole
   [/\b(?:oi+e?|ola|e ai+|fala(?: ai)?|salve|opa|bom dia|boa tarde|boa noite)\b(?=[\s,.!?]|$)[,.!?]*/dg, ''],
+  [/^[\s,.!?]*brisa\b[,.!?]*/dg, ''], // chamou pelo nome
   [/\b(?:tudo (?:bem|bom|certo|joia)|beleza com voce|como (?:e que )?(?:voce )?(?:ta|esta))\b[,.!?]*/dg, ''],
   [/\b(?:tipo assim|tipo que|ta ligad[oa]|entendeu|sabe como e|vamos dizer assim|por gentileza|por favor|pra mim|ta bom\?|ne)(?![a-z])[,?]?/dg, ''],
   [/(^|[,.!?] *)(?:entao|ah+|eh+|hum+|bom|olha|sei la|assim|mano|cara|vei|veio|meu deus|nossa)\b[,!]*/dg, '$1'],
@@ -428,7 +429,7 @@ const AS_MIC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 const AS_FONE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 
 function folhaAssistente(texto) {
-  folha(`<h2>Assistente</h2><form onsubmit="return false">
+  folha(`<h2>Brisa</h2><form onsubmit="return false">
   <textarea name="fala" rows="3" placeholder="Ex.: Gastei 50 reais no mercado no Itaú">${e(texto || '')}</textarea></form>
   <p class="xs mut" style="margin:8px 0 12px">Gasto, entrada, tarefa, evento, hábito ou projeto. Uma coisa de cada vez.${asTemMic() ? '' : ' Pra falar, use o microfone do teclado.'}</p>
   ${asTemMic() ? `<div class="grid2"><button class="btn ghost full" data-act="asMic">${AS_MIC} Ditar</button><button class="btn ghost full" data-act="asLigar">${AS_FONE} Conversar</button></div><div style="height:8px"></div>` : ''}
@@ -484,11 +485,11 @@ const ASSISTENTE_ACT = {
   asMic: () => { asEstado(''); asVoz.ouvir(); toast('Pode falar'); },
   asLigar: () => {
     fecharTudo();
-    folha(`<h2>Assistente</h2><p class="as-estado sm mut"></p><div class="as-conv" data-act="asCortar"></div><div style="height:12px"></div><button class="btn danger full" data-act="asDesligar">Desligar</button>`);
+    folha(`<h2>Brisa</h2><p class="as-estado sm mut"></p><div class="as-conv" data-act="asCortar"></div><div style="height:12px"></div><button class="btn danger full" data-act="asDesligar">Desligar</button>`);
     LIG = { r: null, espera: '', pulou: {}, mudo: 0, salvou: false };
     // fechou a folha ou saiu do app: o microfone desliga junto
     LIG.vigia = setInterval(() => { if (!asNaTela() || document.hidden) asDesligar(); }, 700);
-    asDizer(asUm('Oi! Me conta, o que eu anoto?', 'E aí, o que vai ser?'), asEscutar);
+    asDizer(asUm('Oi! Aqui é a Brisa. O que eu anoto?', 'E aí! Brisa na área, o que vai ser?'), asEscutar);
   },
   // tocou na conversa enquanto ela falava: corta a fala e já ouve
   asCortar: () => { if (LIG && $('.as-estado').textContent === 'Falando…') { asVoz.parar(); asEscutar(); } },
