@@ -60,7 +60,7 @@ function limitar7() {
 /* ---------- listas do projeto ---------- */
 function itemLinha(i, marca, c) {
   return `<div class="li">${marca ? `<button class="ck ${B(i.feito) ? 'on' : ''}" style="--c:${e(c)};width:30px;height:30px;font-size:14px" data-act="itemFeito" data-id="${e(i.id)}" aria-label="${B(i.feito) ? 'Voltar pra pendente' : 'Concluir'}">✓</button>` : ''}
-    <div class="sp" data-act="editItem" data-id="${e(i.id)}"><b style="${B(i.feito) ? 'text-decoration:line-through;opacity:.6' : ''}">${e(i.titulo)}</b>${i.conteudo ? `<div class="xs mut">${e(String(i.conteudo).slice(0, 120))}</div>` : ''}${i.prazo ? `<div class="xs" style="color:var(--acc)">até ${dm(i.prazo)}</div>` : ''}</div></div>`;
+    <div class="sp" data-act="editItem" data-id="${e(i.id)}"><b style="${B(i.feito) ? 'text-decoration:line-through;opacity:.6' : ''}">${e(i.titulo)}</b>${i.conteudo ? `<div class="xs mut" style="white-space:pre-wrap">${e(String(i.conteudo).slice(0, 120))}</div>` : ''}${i.prazo ? `<div class="xs" style="color:var(--acc)">até ${dm(i.prazo)}</div>` : ''}</div></div>`;
 }
 function secoesProjeto(p, c, itens) {
   return modeloDe(p.modelo).secoes.map(([tipo, titulo, marca]) => {

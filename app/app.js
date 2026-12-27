@@ -1733,11 +1733,61 @@ function folhaItem(pid, tipo, it) {
   it = it || {};
   folha(`<h2>${it.id ? 'Editar' : 'Adicionar'}</h2><form onsubmit="return false">
   <label class="f">Título</label><input name="titulo" value="${e(it.titulo || '')}" required>
-  <label class="f">Texto</label><textarea name="conteudo">${e(it.conteudo || '')}</textarea>
+  <div class="li-caixa"><div class="li-topo"><label class="f">Texto</label><button type="button" class="li-abre" data-li="abrir" aria-label="Expandir a nota">${LI_EXPANDIR}</button></div>
+  <div class="li-barra"><button type="button" data-li="marca" aria-label="Lista">•</button><button type="button" data-li="numero" aria-label="Lista numerada">1.</button><button type="button" data-li="tarefa" aria-label="Item de marcar">☑</button><button type="button" data-li="fora" aria-label="Voltar um nível">⇤</button><button type="button" data-li="dentro" aria-label="Recuar">⇥</button><button type="button" class="li-pronto" data-li="fechar">Pronto</button></div>
+  <textarea name="conteudo" rows="6" data-lista>${e(liArrumar(it.conteudo || ''))}</textarea></div>
   <label class="f">Prazo (opcional)</label><input type="date" name="prazo" value="${e(it.prazo || '')}">
   <div style="height:16px"></div><button class="btn full" data-act="salvarItem" data-id="${e(it.id || '')}" data-p="${e(pid)}" data-v="${e(tipo)}">Salvar</button>
   ${it.id ? `<div style="height:8px"></div><button class="btn danger full" data-act="tirarItem" data-id="${e(it.id)}">Excluir</button>` : ''}</form>`);
 }
+/* listas como no Notion: "- " vira bolinha, Enter continua, Enter na linha vazia sai, ⇥ e ⇤ mudam o nível */
+const LI_BOLA = ['•', '◦', '▪'], LI_LINHA = /^( *)([•◦▪☐☑]|\d+\.) (.*)$/;
+const LI_EXPANDIR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+const liBola = esp => LI_BOLA[Math.floor(esp / 4) % 3];
+const liArrumar = t => String(t).replace(/^( *)[-*•◦▪] /gm, (m, esp) => esp + liBola(esp.length) + ' ');
+// troca o trecho [de, ate] e põe o cursor em "cursor"
+function liPor(el, de, ate, texto, cursor) { el.setRangeText(texto, de, ate, 'end'); el.setSelectionRange(cursor, cursor); }
+function liAcao(el, acao) {
+  const v = el.value, p = el.selectionStart, de = v.lastIndexOf('\n', p - 1) + 1, fim = v.indexOf('\n', p), ate = fim < 0 ? v.length : fim;
+  const linha = v.slice(de, ate), m = LI_LINHA.exec(linha), recuo = linha.length - linha.trimStart().length;
+  let nova = linha;
+  const resto = m ? m[3] : linha.trimStart(), ini = ' '.repeat(recuo);
+  if (acao === 'marca') nova = m && LI_BOLA.includes(m[2]) ? ini + resto : ini + liBola(recuo) + ' ' + resto;
+  else if (acao === 'numero') { // continua a contagem da linha de cima
+    const acima = LI_LINHA.exec(v.slice(v.lastIndexOf('\n', de - 2) + 1, Math.max(0, de - 1)));
+    nova = m && /\d/.test(m[2]) ? ini + resto : ini + (acima && /\d/.test(acima[2]) ? parseInt(acima[2], 10) + 1 : 1) + '. ' + resto;
+  } else if (acao === 'tarefa') nova = ini + (m && m[2] === '☐' ? '☑ ' : '☐ ') + resto; // tocou de novo: marca como feito
+  else {
+    const esp = acao === 'dentro' ? Math.min(12, recuo + 4) : Math.max(0, recuo - 4);
+    nova = ' '.repeat(esp) + linha.trimStart().replace(/^[•◦▪] /, liBola(esp) + ' ');
+  }
+  liPor(el, de, ate, nova, Math.max(de, p + nova.length - linha.length));
+}
+document.addEventListener('input', ev => {
+  const el = ev.target; if (!el.matches || !el.matches('textarea[data-lista]') || /^delete/.test(ev.inputType || '')) return;
+  const v = el.value, p = el.selectionStart, de = v.lastIndexOf('\n', p - 1) + 1;
+  if (v[p - 1] === ' ' && /^ *[-*] $/.test(v.slice(de, p))) return liPor(el, p - 2, p - 1, liBola(p - 2 - de), p);
+  if (v[p - 1] === ' ' && /^ *\[\] $/.test(v.slice(de, p))) return liPor(el, p - 3, p - 1, '☐', p - 1);
+  if (v[p - 1] !== '\n' || !/insert(LineBreak|Paragraph|Text|CompositionText)/.test(ev.inputType || '')) return;
+  const antes = v.lastIndexOf('\n', p - 2) + 1, m = LI_LINHA.exec(v.slice(antes, p - 1));
+  if (!m) return;
+  if (!m[3].trim()) { // Enter na bolinha vazia: volta um nível ou sai da lista
+    const esp = m[1].length - 4, nova = esp >= 0 ? ' '.repeat(esp) + liBola(esp) + ' ' : '';
+    return liPor(el, antes, p, nova, antes + nova.length);
+  }
+  const marca = /\d/.test(m[2]) ? (parseInt(m[2], 10) + 1) + '.' : m[2] === '☑' ? '☐' : m[2];
+  liPor(el, p, p, m[1] + marca + ' ', p + m[1].length + marca.length + 1);
+});
+// no computador, Tab e Shift+Tab também mudam o nível
+document.addEventListener('keydown', ev => { if (ev.key === 'Tab' && ev.target.matches && ev.target.matches('textarea[data-lista]')) { ev.preventDefault(); liAcao(ev.target, ev.shiftKey ? 'fora' : 'dentro'); } });
+// os botões não podem tirar o cursor do texto (senão o teclado fecha)
+document.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('[data-li]')) ev.preventDefault(); });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-li]'); if (!b) return;
+  const el = b.closest('form').querySelector('textarea[data-lista]'), acao = b.dataset.li;
+  if (acao === 'abrir' || acao === 'fechar') { b.closest('.sheet').classList.toggle('li-cheia', acao === 'abrir'); if (acao === 'abrir') el.focus(); else el.blur(); return; }
+  el.focus(); liAcao(el, acao);
+});
 function folhaExercicio(tid, x) {
   x = x || { series: 3 };
   folha(`<h2>${x.id ? 'Editar exercício' : 'Novo exercício'}</h2><form onsubmit="return false">
