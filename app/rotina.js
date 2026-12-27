@@ -50,7 +50,7 @@ const rotDataDe = dia => semanaDe(today()).find(d => DOW[parse(d).getDay()] === 
 
 function linhaRotina(i, ds) {
   const ok = rotFeito(i, ds), hoje = today(), imp = imprevisto(i.id, ds), h = rotHabito(i);
-  const sub = [i.fim ? 'até ' + e(i.fim) : '', imp ? `<span class="rimp">! ${e(imp.c)}</span>` : i.auto ? '↔ hábito' : h ? '↔ ligado ao hábito' : ''].filter(Boolean).join(' · ');
+  const sub = [i.area === 't' ? 'Profissional' : i.area === 'p' ? 'Pessoal' : '', i.fim ? 'até ' + e(i.fim) : '', imp ? `<span class="rimp">! ${e(imp.c)}</span>` : i.auto ? '↔ hábito' : h ? '↔ ligado ao hábito' : ''].filter(Boolean).join(' · ');
   return `<div class="li rli ${ok ? 'feito' : ''}">
     <button class="rtx" data-act="rotEditar" data-id="${e(i.id)}"><b>${e(i.h)}</b><span><span class="rn">${e(rotNome(i, ds))}</span>${sub ? `<small>${sub}</small>` : ''}</span></button>
     ${ds > hoje ? '' : `${ok ? '' : `<button class="impb rimpb ${imp ? 'on' : ''}" data-act="impAbrir" data-id="${e(i.id)}" data-d="${ds}" aria-label="Registrar imprevisto"><i>!</i></button>`}
@@ -147,6 +147,8 @@ const ROTINA_ACT = {
     const v = { h: f.h, n, d: dias.length === 7 ? [] : dias, hab: tipo === 'r' ? f.hab : tipo === 'c' ? antes.hab || '' : '' };
     if (f.fim) v.fim = f.fim;
     if (antes.desde) v.desde = antes.desde;
+    if (antes.area) v.area = antes.area;
+    if (antes.ev !== undefined && tipo === 'e') v.ev = antes.ev;
     const pilar = f.pilar !== undefined ? f.pilar : antes.pilar;
     if (pilar !== undefined) v.pilar = pilar;
     if (tipo === 'e') {

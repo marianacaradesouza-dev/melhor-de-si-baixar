@@ -893,8 +893,8 @@ nav.bn.prev .plus{cursor:default}
 @media (max-width:340px){nav.bn{left:5px;right:5px;padding:0 14px}nav.bn .plus{width:38px;height:38px;margin:0 4px 3px;font-size:24px}nav.bn a>svg:not(.onda){width:20px;height:20px}nav.bn.cheia a{font-size:8.4px;letter-spacing:-.25px}}
 
 /* ---------- transição entre telas e listas compridas ---------- */
-#app>.entra{animation:tela-entra .22s cubic-bezier(.2,.75,.25,1) backwards}
-@keyframes tela-entra{from{opacity:0;transform:translate(var(--de-x,0px),var(--de-y,10px))}}
+#app>.entra{animation:tela-entra .13s ease-out backwards}
+@keyframes tela-entra{from{opacity:.55;transform:translate(var(--de-x,0px),var(--de-y,10px))}}
 nav.bn.troca a.on::before,nav.bn.troca a.on::after{animation:linha-surge .32s ease-in backwards}
 @keyframes linha-surge{from{opacity:0}}
 /* o atalho responde assim que o dedo encosta */
@@ -902,3 +902,19 @@ nav.bn a>svg:not(.onda){transition:transform .09s}
 nav.bn a:active>svg:not(.onda){transform:scale(.84)}
 /* linhas fora da tela só são desenhadas quando a rolagem chega nelas */
 #app .card.list:not(.quad):not([data-max7])>.li{content-visibility:auto;contain-intrinsic-size:auto 58px}
+
+/* assistente: a conversa escrita */
+.as-conv{display:flex;flex-direction:column;gap:8px;min-height:220px;max-height:50vh;overflow:auto}
+.as-fala{max-width:85%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.as-fala.app{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.as-fala.eu{align-self:flex-end;background:var(--pri)}
+.as-parcial{opacity:.6}
+
+/* Liberações: o tipo de liberação em três bolhas */
+.tipo-lbl{font-size:12px;color:var(--mut);margin-bottom:8px}
+.tipos{display:flex;gap:8px}
+.tipos>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.tipos span{font-size:11px;color:var(--mut)}
+.bolha{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--txt,inherit);display:flex;align-items:center;justify-content:center;padding:0}
+.bolha[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.bolha:disabled{opacity:.35}

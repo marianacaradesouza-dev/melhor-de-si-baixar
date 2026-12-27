@@ -88,7 +88,9 @@ function carregar() {
   try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.t) { d.outbox = d.outbox || []; d.meta = d.meta || {}; return d; } } catch (err) { }
   return { t: {}, outbox: [], meta: {}, agenda: [] };
 }
+let salvouVez = 0; // muda a cada gravação: quem copia os dados só trabalha quando ele muda
 function salvar() {
+  salvouVez++;
   try { localStorage.setItem(LS, JSON.stringify(DB)); } catch (err) { toast('A memória do navegador encheu. Faça um backup.'); }
 }
 const T = n => DB.t[n] || (DB.t[n] = []);
@@ -1760,6 +1762,7 @@ function folhaRefeicao(r) {
 /* ---------- ações ---------- */
 const ACT = {
   ...ACT_TREINOS,
+  ...ASSISTENTE_ACT,
   impAbrir: d => { const i = imprevisto(d.id, d.d) || {}; folhaImprevisto(d.id, d.d, i.t || (d.id.startsWith('rt') ? 'Rotina' : 'Profissional'), i.c || ''); },
   impTipo: d => folhaImprevisto(d.id, d.d, d.v, ''),
   impCat: d => folhaImprevisto(d.id, d.d, d.tipo, d.v),
@@ -1782,7 +1785,7 @@ const ACT = {
   fechar: fecharTudo,
   voltar: () => { if (history.length > 1) history.back(); else location.hash = '#/inicio'; },
   ir: d => { location.hash = d.h; },
-  rapido: () => folha(`<h2>Adicionar</h2><div class="qa">
+  rapido: () => folha(`<h2>Adicionar</h2>${assisOn() ? '<button class="btn full" data-act="asAbrir">🎤 Falar ou escrever</button>' : ''}<div class="qa">
     <button data-act="novoLanc"><span>💸</span>Gasto ou entrada</button><button data-act="novoHabito"><span>✅</span>Hábito</button>
     <button data-act="novoProjeto"><span>🗂</span>Projeto</button><button data-act="novoProjeto" data-v="meta"><span>🎯</span>Meta</button><button data-act="anotarFora"><span>🍽</span>Comi fora do plano</button>
     <button data-act="ir" data-h="#/perfil"><span>⚖️</span>Peso de hoje</button><button data-act="agua" data-n="0.25"><span>💧</span>+ 1 copo d'água</button></div>`),
@@ -1791,7 +1794,7 @@ const ACT = {
     const inp = el.closest('form').querySelector(`[name="${d.n}"]`); if (inp) inp.value = d.v;
     mostrarSe(d.n, d.v);
     if (d.n === 'periodo') { const h = el.closest('form').querySelector('[name=horario]'); if (h && h.value && periodoDe(h.value) !== d.v) h.value = ''; }
-    if (d.n === 'tipo') { const c = el.closest('form').querySelector('[name=categoria]'); if (c) { c.value = ''; el.closest('form').querySelector('[name=sub]').value = ''; el.closest('form').querySelector('.catsel').innerHTML = catRotulo(''); } }
+    if (d.n === 'tipo') { const c = el.closest('form').querySelector('[name=categoria]'); if (c && el.closest('form').querySelector('.catsel')) { c.value = ''; el.closest('form').querySelector('[name=sub]').value = ''; el.closest('form').querySelector('.catsel').innerHTML = catRotulo(''); } }
     if (d.n === 'rep') posRodas();
     if (d.n === 'icone' && d.v === 'capa') el.closest('form').querySelector('[data-on=capa]').click();
   },
@@ -2138,6 +2141,7 @@ const ACT = {
 
 /* ---------- campos que salvam sozinhos ---------- */
 const ON = {
+  ...ASSISTENTE_ON,
   campo: (d, el) => { if (d.t === 'Projetos') mexeu(d.k); const r = acha(d.t, d.k); if (r) put(d.t, Object.assign({}, r, { [d.f]: el.value })); },
   campoNum: (d, el) => { const r = acha(d.t, d.k); if (r) put(d.t, Object.assign({}, r, { [d.f]: el.value.trim() === '' ? '' : num(el.value) })); },
   campoBool: (d, el) => { const r = acha(d.t, d.k); if (r) put(d.t, Object.assign({}, r, { [d.f]: el.checked })); },
@@ -2427,9 +2431,9 @@ function trocarTela() {
   if (Math.abs(dx) >= 1 && !calma) {
     const nav = document.querySelector('body > nav.bn');
     nav.classList.add('troca');
-    nav.querySelector('.onda').animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,.75,.25,1)' });
+    nav.querySelector('.onda').animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.3,.75,.25,1)' });
   }
-  clearTimeout(trocaFim); trocaFim = setTimeout(() => $$('#app>.entra').forEach(x => x.classList.remove('entra')), 300);
+  clearTimeout(trocaFim); trocaFim = setTimeout(() => $$('#app>.entra').forEach(x => x.classList.remove('entra')), 180);
 }
 /* ---------- início ---------- */
 (function iniciar() {

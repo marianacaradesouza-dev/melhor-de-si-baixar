@@ -1,12 +1,15 @@
 // Só existe dentro do app de Android: liga as telas aos widgets, aos pop-ups e à digital.
 (() => {
   const A = window.MSApp; if (!A) return;
-  let ultimo = null, conta = '', fora = true;
+  let ultimo = null, conta = '', fora = true, vez = -1, copiado = null;
   // manda os dados pros widgets (ficam só neste celular)
   const mandar = () => {
     if (CONTAS.liberada()) {
       const c = JSON.stringify(CONTAS.paraNativo());
       if (c !== conta) { conta = c; A.conta(c); }
+      // copiar tudo a cada 4 segundos engasgava a tela: só quando alguma coisa foi gravada
+      if (ultimo !== null && vez === salvouVez && copiado === DB.t) return;
+      vez = salvouVez; copiado = DB.t;
       const j = JSON.stringify({ dados: DB.t });
       if (j !== ultimo) { ultimo = j; A.dados(j); }
     } else if (ultimo !== '') { ultimo = ''; conta = ''; A.limpar(); }

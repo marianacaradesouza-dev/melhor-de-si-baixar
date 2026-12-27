@@ -87,7 +87,9 @@ const CONTAS = (() => {
   async function fechar(obj, chave) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const x = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(chave), enc.encode(JSON.stringify(obj)));
-    return 'v1.' + b64(iv) + '.' + b64(new Uint8Array(x));
+    // o pacote pode ter alguns MB: quem converte é o navegador, sem parar os toques na tela
+    const texto = await new Promise((ok, erro) => { const f = new FileReader(); f.onload = () => ok(f.result.slice(f.result.indexOf(',') + 1)); f.onerror = () => erro('interno'); f.readAsDataURL(new Blob([x])); });
+    return 'v1.' + b64(iv) + '.' + texto;
   }
   async function abrir(blob, chave) {
     const [, iv, x] = blob.split('.');
@@ -339,40 +341,48 @@ const CONTAS = (() => {
       + (pixAdmin && pixAdmin.pix ? formPix() : '');
   }
   /* ---------- Liberações: o que cada pessoa pode ver ---------- */
-  // todos: tem botão "todo mundo". legado: já vinha liberado pra todos e é bloqueado por pessoa (coluna própria no servidor)
+  // legado: o Modo caveira já vinha liberado pra todos e é bloqueado por pessoa (coluna própria no servidor)
   const RECURSOS = [
-    { k: 'rotinapro', nome: 'Rotina profissional', desc: 'Seletor Pessoal e Profissional na Rotina: itens mensais, fechamento com etapas, Aguardando, Manual e fechamento do dia.', todos: true },
-    { k: 'pilares', nome: 'Caveira com os pilares', desc: 'Em construção. O desenho da caveira no Modo caveira, “Meus pilares” no Perfil e a escolha de pilar nos hábitos e na Rotina.', todos: true, meu: true },
-    { k: 'caveira', nome: 'Modo caveira', desc: 'Já vem liberado pra todo mundo. Aqui você bloqueia quem não deve ver.', legado: true }
+    { k: 'assistente', nome: 'Assistente', desc: 'Falar ou escrever pra criar gasto, tarefa, evento, hábito e projeto.' },
+    { k: 'rotinapro', nome: 'Rotina profissional', desc: 'Seletor Pessoal e Profissional na Rotina: itens mensais, fechamento com etapas, Aguardando, Manual e fechamento do dia.' },
+    { k: 'pilares', nome: 'Caveira com os pilares', desc: 'Em construção. O desenho da caveira no Modo caveira, “Meus pilares” no Perfil e a escolha de pilar nos hábitos e na Rotina.', meu: true },
+    { k: 'caveira', nome: 'Modo caveira', desc: 'Desafios, pop-ups e reflexões.', legado: true }
   ];
+  const TIPOS_LIB = [
+    ['eu', 'Privado', 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'],
+    ['teste', 'Usuários testes', 'M5 21V11a7 7 0 0 1 14 0v10l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2ZM9.5 10.5h.01M14.5 10.5h.01'],
+    ['todos', 'Liberação total', 'M8.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M5 20c1.2-4 4-5.5 7-5.5s5.8 1.5 7 5.5']
+  ];
+  const icone = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.lib) d.open ? libAberta.add(d.dataset.lib) : libAberta.delete(d.dataset.lib); }, true);
-  const liberadoPra = (u, f) => f.legado ? u.caveira !== false : !!(u.libera && u.libera[f.k]);
+  // o servidor novo conhece os três tipos; o antigo só sim ou não, e só dos recursos que ele já tinha
+  const nivelDe = f => libInfo && libInfo.nivel ? libInfo.nivel[f.k] || 'eu' : f.legado ? 'todos' : libInfo && libInfo.todos && libInfo.todos[f.k] ? 'todos' : 'eu';
+  const podeTipo = (f, t) => !!libInfo && (libInfo.nivel ? f.k in libInfo.nivel : !f.legado && t !== 'teste' && !!libInfo.todos && f.k in libInfo.todos);
+  const porPessoa = (u, f) => f.legado ? u.caveira !== false : !!(u.libera && u.libera[f.k]);
   function vLiberacoes() {
     const T = 'Liberações';
     if (!chaveAdmin()) return topo(T, { voltar: true }) + `<form class="card" id="fAdmin" onsubmit="return false"><label class="f" style="margin-top:0">Chave da desenvolvedora</label><input name="chave" type="password">${aviso()}<button class="btn full" data-act="ctChave" style="margin-top:12px">Entrar</button></form>`;
     if (!admin) { if (!erro) carregarUsuarios(); return topo(T, { voltar: true }) + (aviso() || '<div class="card empty">Carregando…</div>'); }
     const gente = admin.slice().sort((a, b) => Number(a.num || 0) - Number(b.num || 0) || a.email.localeCompare(b.email));
+    const testes = gente.filter(u => u.testador).length, novoServidor = !!(libInfo && libInfo.nivel);
+    const linha = (u, botao) => `<div class="row" style="margin-top:8px">${numDe(u)}<b class="sp usu-email">${e(u.email)}</b>${botao}</div>`;
     const cartao = f => {
-      const n = gente.filter(u => liberadoPra(u, f)).length, todos = !!(libInfo && libInfo.todos && libInfo.todos[f.k]);
-      const fora = gente.length - n;
-      const estado = f.legado ? (n === gente.length ? 'Todo mundo' : `${n} de ${gente.length}`) : todos ? (fora ? `Todo mundo, menos ${fora}` : 'Todo mundo') : n ? `Só você e ${plural(n, 'pessoa', 'pessoas')}` : 'Só você';
-      const botao = f.todos ? (!libInfo ? '' : todos
-        ? `<button class="btn full ghost" data-act="ctLibTodos" data-k="${f.k}" data-v="0">Tirar de todo mundo (volta a só você e quem você escolher)</button>`
-        : `<button class="btn full" data-act="ctLibTodos" data-k="${f.k}" data-v="1">Liberar pra todo mundo</button>`) : '';
-      const linhas = gente.map(u => { const on = liberadoPra(u, f);
-        return `<div class="row" style="margin-top:8px">${numDe(u)}<b class="sp usu-email">${e(u.email)}</b><button class="btn sm ${on ? '' : 'ghost'}" data-act="${f.legado ? 'ctAcesso' : 'ctLib'}" data-k="${f.k}" data-id="${e(u.id)}" data-v="${on ? '0' : '1'}" aria-pressed="${on}">${on ? 'Liberado' : 'Bloqueado'}</button></div>`; }).join('');
-      // o "pra mim" fica no próprio app; liberar pros outros precisa que o servidor já conheça o recurso
-      const eu = f.meu ? `<button class="btn full ${pilaresOn() ? 'ghost' : ''}" data-act="ctPilares" data-v="${pilaresOn() ? '0' : '1'}" aria-pressed="${pilaresOn()}" style="margin-bottom:8px">${pilaresOn() ? 'Tirar do meu app' : 'Colocar no meu app'}</button>` : '';
-      if (f.meu && !(libInfo && libInfo.todos && f.k in libInfo.todos)) return `<div class="card libc"><div class="row"><b class="sp">${e(f.nome)}</b><span class="badge ${pilaresOn() ? 'ativo' : 'pausado'}">${pilaresOn() ? 'Só você' : 'Desligado'}</span></div>
-        <p class="mut sm" style="margin:6px 0 10px">${e(f.desc)}</p>${eu}<p class="mut sm" style="margin:0">Pra liberar pros outros, falta atualizar o servidor.</p></div>`;
-      return `<div class="card libc"><div class="row"><b class="sp">${e(f.nome)}</b><span class="badge ${f.legado || todos || n ? 'ativo' : 'pausado'}">${e(estado)}</span></div>
-        <p class="mut sm" style="margin:6px 0 10px">${e(f.desc)}</p>${eu}${botao}
-        <details class="hist-d" data-lib="${f.k}" ${libAberta.has(f.k) ? 'open' : ''}><summary>Por pessoa (${gente.length})</summary>${linhas || '<p class="mut sm">Ninguém se cadastrou ainda.</p>'}</details></div>`;
+      const nivel = nivelDe(f), conhece = !!libInfo && (novoServidor ? f.k in libInfo.nivel : f.legado || (!!libInfo.todos && f.k in libInfo.todos));
+      const bolhas = `<div class="tipo-lbl">Tipo de liberação</div><div class="tipos">` + TIPOS_LIB.map(([t, nome, d]) =>
+        `<div><button type="button" class="bolha" data-act="ctTipo" data-k="${f.k}" data-v="${t}" aria-pressed="${nivel === t}" aria-label="${nome}" ${podeTipo(f, t) || nivel === t ? '' : 'disabled'}>${icone(d)}</button><span>${nome}</span></div>`).join('') + '</div>';
+      // o "pra mim" dos pilares fica no próprio app
+      const eu = f.meu ? `<button class="btn full ${pilaresOn() ? 'ghost' : ''}" data-act="ctPilares" data-v="${pilaresOn() ? '0' : '1'}" aria-pressed="${pilaresOn()}" style="margin-top:12px">${pilaresOn() ? 'Tirar do meu app' : 'Colocar no meu app'}</button>` : '';
+      const linhas = gente.map(u => { const on = porPessoa(u, f);
+        return linha(u, `<button class="btn sm ${on ? '' : 'ghost'}" data-act="${f.legado ? 'ctAcesso' : 'ctLib'}" data-k="${f.k}" data-id="${e(u.id)}" data-v="${on ? '0' : '1'}" aria-pressed="${on}">${on ? 'Liberado' : 'Bloqueado'}</button>`); }).join('');
+      return `<div class="card libc"><b>${e(f.nome)}</b><p class="mut sm" style="margin:6px 0 10px">${e(f.desc)}</p>${bolhas}${eu}
+        ${conhece ? `<details class="hist-d" data-lib="${f.k}" ${libAberta.has(f.k) ? 'open' : ''}><summary>Por pessoa (${gente.length})</summary>${linhas || '<p class="mut sm">Ninguém se cadastrou ainda.</p>'}</details>` : ''}</div>`;
     };
+    const quem = !novoServidor ? '' : `<div class="card libc"><b>Usuários testes</b><p class="mut sm" style="margin:6px 0 0">Não pagam: ficam com o app liberado e testam o que você marcar com o fantasminha.</p>
+      <details class="hist-d" data-lib="_teste" ${libAberta.has('_teste') ? 'open' : ''}><summary>Escolher quem testa (${testes})</summary>${gente.map(u => linha(u, `<button class="btn sm ${u.testador ? '' : 'ghost'}" data-act="ctLib" data-k="_teste" data-id="${e(u.id)}" data-v="${u.testador ? '0' : '1'}" aria-pressed="${!!u.testador}">${u.testador ? 'Testa' : 'Marcar'}</button>`)).join('') || '<p class="mut sm">Ninguém se cadastrou ainda.</p>'}</details></div>`;
     return topo(T, { voltar: true }) + aviso()
-      + `<p class="mut sm">Aqui você decide quando cada novidade aparece pra você e pras outras pessoas.</p>`
-      + (libInfo ? '' : '<div class="card"><b>Falta atualizar o servidor.</b><p class="mut sm" style="margin:6px 0 0">Enquanto isso, só o Modo caveira pode ser mexido por pessoa; a Rotina profissional continua só pra você.</p></div>')
-      + RECURSOS.filter(f => libInfo || f.legado || f.meu).map(cartao).join('');
+      + `<p class="mut sm">Aqui você decide quem vê cada novidade.</p>`
+      + (novoServidor ? '' : '<div class="card"><b>Falta atualizar o servidor.</b><p class="mut sm" style="margin:6px 0 0">Enquanto isso, os usuários testes e o que é novo ficam só pra você.</p></div>')
+      + quem + RECURSOS.map(cartao).join('');
   }
   function cartaoInformou(u) {
     const dias = u.provisorio ? Math.round((parse(u.provisorio) - parse(today())) / 86400000) : -1;
@@ -533,10 +543,12 @@ const CONTAS = (() => {
     ctAcesso: d => fazer(async () => { await api('acesso', { chave: chaveAdmin(), id: d.id, campo: 'caveira', valor: d.v === '1' }); admin = null; await sync(); }),
     ctPilares: d => { setCfg('pilares_on', d.v === '1' ? 'TRUE' : 'FALSE'); render(); },
     ctLib: d => fazer(async () => { await api('liberar', { chave: chaveAdmin(), id: d.id, campo: d.k, valor: d.v === '1' }); admin = null; await sync(); }),
-    ctLibTodos: d => {
-      const f = RECURSOS.find(x => x.k === d.k), lib = d.v === '1';
-      if (!confirm(lib ? `Liberar "${f.nome}" pra todo mundo que usa o app?` : `Tirar "${f.nome}" de todo mundo? Só você e quem você liberou por pessoa continuam vendo.`)) return;
-      return fazer(async () => { await api('liberar', { chave: chaveAdmin(), id: 'todos', campo: d.k, valor: lib }); admin = null; await sync(); });
+    ctTipo: d => {
+      const f = RECURSOS.find(x => x.k === d.k), antes = nivelDe(f);
+      if (antes === d.v) return;
+      if (d.v === 'todos' && !confirm(`Liberar "${f.nome}" pra todo mundo que usa o app?`)) return;
+      if (antes === 'todos' && !confirm(`Tirar "${f.nome}" de todo mundo?`)) return;
+      return fazer(async () => { await api('liberar', { chave: chaveAdmin(), id: 'todos', campo: d.k, nivel: d.v, valor: d.v === 'todos' }); admin = null; await sync(); });
     },
     ctImportar: () => receber($('#cImp').value),
     ctImpIr: () => trazer(),
