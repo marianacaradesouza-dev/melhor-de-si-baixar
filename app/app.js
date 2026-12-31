@@ -180,7 +180,15 @@ function statusSync() {
 function redesenhar() {
   if (/^#\/(aula|nota)\//.test(location.hash)) return;
   if ($('.sheet.show') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { renderPendente = true; return; }
+  if (Date.now() < trocaFim) { setTimeout(redesenhar, trocaFim - Date.now() + 20); return; }
+  if (telaIgual()) { statusSync(); return; }
   render();
+}
+let ultimaTela = '';
+function telaIgual() {
+  if (MODO || CONTAS.portao()) return false;
+  const [r, a, b] = location.hash.replace(/^#\/?/, '').split('/');
+  return (VIEWS[r] || vInicio)(a ? decodeURIComponent(a) : a, b) === ultimaTela;
 }
 
 /* ---------- imagens (ficam no cache do celular + Drive) ---------- */
@@ -2440,7 +2448,7 @@ function render() {
   const porta = CONTAS.portao(); document.body.classList.toggle('fora', !!porta);
   if (porta) { app.innerHTML = porta; statusSync(); return; }
   const pid = a ? decodeURIComponent(a) : a;
-  app.innerHTML = v(pid, b);
+  app.innerHTML = ultimaTela = v(pid, b);
   const nav = document.querySelector('body > nav.bn'); const html = navBar(VIEWS[r] ? location.hash.replace(/^#\/?/, '') : 'inicio');
   if (nav) nav.outerHTML = html; else document.body.insertAdjacentHTML('beforeend', html);
   pintaDieta(); hidratar(); statusSync(); ajustaRosca(); estAoDesenhar(r); limitar7(); caber();
@@ -2467,23 +2475,28 @@ let caberDepois = 0;
 addEventListener('resize', () => { clearTimeout(caberDepois); caberDepois = setTimeout(caber, 150); });
 if (document.fonts) document.fonts.ready.then(caber);
 /* transição: o conteúdo entra do lado do atalho tocado e a onda da barra corre até ele */
-let trocaFim = 0;
+let trocaFim = 0, trocaLimpa = 0;
 const ondaMeio = () => { const o = document.querySelector('body > nav.bn .onda'); if (!o) return null; const r = o.getBoundingClientRect(); return r.width ? r.left + r.width / 2 : null; };
+let telaAntes = '';
 function trocarTela() {
   const app = $('#app'), antes = ondaMeio(), aula = /^#\/(aula|nota)\//.test(location.hash);
   const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // trocando só a aba de dentro (Treinos › Rotina), a caixa das abas fica parada
+  const area = location.hash.split('/')[1] || 'inicio', mesmaArea = area === telaAntes; telaAntes = area;
   render(); window.scrollTo(0, 0);
   // a classe vai em cada bloco desta vez: se a tela for redesenhada no meio (chegou dado do servidor), não anima de novo
-  if (!aula && !calma) for (const el of app.children) if (!el.matches('.top,.fab,.est-pop,.est-confete,#estduvida,.est-marcao,.baixar-app')) el.classList.add('entra');
+  let i = 0;
+  if (!aula && !calma) for (const el of app.children) if (!el.matches('.top,.fab,.est-pop,.est-confete,#estduvida,.est-marcao,.baixar-app') && !(mesmaArea && el.matches('.tabs'))) {
+    el.style.setProperty('--i', Math.min(i++, 7)); el.classList.add('entra');
+  }
   const depois = ondaMeio(), dx = antes !== null && depois !== null ? antes - depois : 0;
-  app.style.setProperty('--de-x', Math.abs(dx) < 1 ? '0px' : dx < 0 ? '28px' : '-28px');
-  app.style.setProperty('--de-y', Math.abs(dx) < 1 ? '10px' : '0px');
   if (Math.abs(dx) >= 1 && !calma) {
     const nav = document.querySelector('body > nav.bn');
     nav.classList.add('troca');
-    nav.querySelector('.onda').animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.3,.75,.25,1)' });
+    nav.querySelector('.onda').animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.75,.25,1)' });
   }
-  clearTimeout(trocaFim); trocaFim = setTimeout(() => $$('#app>.entra').forEach(x => x.classList.remove('entra')), 180);
+  trocaFim = Date.now() + 720;
+  clearTimeout(trocaLimpa); trocaLimpa = setTimeout(() => $$('#app>.entra').forEach(x => x.classList.remove('entra')), 720);
 }
 /* ---------- início ---------- */
 (function iniciar() {

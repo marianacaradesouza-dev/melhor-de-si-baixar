@@ -893,15 +893,16 @@ nav.bn.prev .plus{cursor:default}
 @media (max-width:340px){nav.bn{left:5px;right:5px;padding:0 14px}nav.bn .plus{width:38px;height:38px;margin:0 4px 3px;font-size:24px}nav.bn a>svg:not(.onda){width:20px;height:20px}nav.bn.cheia a{font-size:8.4px;letter-spacing:-.25px}}
 
 /* ---------- transição entre telas e listas compridas ---------- */
-#app>.entra{animation:tela-entra .13s ease-out backwards}
-@keyframes tela-entra{from{opacity:.55;transform:translate(var(--de-x,0px),var(--de-y,10px))}}
+/* cascata: os blocos entram um atrás do outro (--i é a ordem) */
+#app>.entra{animation:tela-entra .42s cubic-bezier(.22,.7,.25,1) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+@keyframes tela-entra{from{opacity:0;transform:translateY(18px)}}
 nav.bn.troca a.on::before,nav.bn.troca a.on::after{animation:linha-surge .32s ease-in backwards}
 @keyframes linha-surge{from{opacity:0}}
 /* o atalho responde assim que o dedo encosta */
 nav.bn a>svg:not(.onda){transition:transform .09s}
 nav.bn a:active>svg:not(.onda){transform:scale(.84)}
 /* linhas fora da tela só são desenhadas quando a rolagem chega nelas */
-#app .card.list:not(.quad):not([data-max7])>.li{content-visibility:auto;contain-intrinsic-size:auto 58px}
+#app .card.list:not(.quad):not([data-max7]):has(>.li:nth-child(40))>.li{content-visibility:auto;contain-intrinsic-size:auto 58px}
 
 /* assistente: a conversa escrita */
 .as-conv{display:flex;flex-direction:column;gap:8px;min-height:220px;max-height:50vh;overflow:auto}
